@@ -9,7 +9,7 @@ but this document authorizes no parallel implementation or stage transitions.
 
 | ID | Outcome and owning roadmap | Current lifecycle stage | Status | Dependencies | Next approval |
 | --- | --- | --- | --- | --- | --- |
-| BACKEND | [Rails data and revision-pinned timeline API](backend/ROADMAP.md) | Stage 4: review and handoff | Completed; review remediated, acceptance passed | Remediation commit checkpoint | Explicit commit/publication authorization |
+| BACKEND | [Express/TypeScript data and revision-pinned timeline API](backend/ROADMAP.md) | Stage 4: review and handoff | Rewritten from Rails; acceptance passed on SQLite/PostgreSQL | Review of rewrite and commit checkpoint | Explicit commit/publication authorization |
 | FRONTEND | [Calendar-row timeline and collision-safe rendering](frontend/ROADMAP.md) | Stage 1: requirements restart | In progress | Shared layout; backend API contract and implementation | Frontend Stage 2, after open decisions |
 | DEPLOY | Staging and production deployment | Stage 1: deferred | Blocked | BACKEND and FRONTEND completed, including Stage 4 | Begin deployment planning after both complete |
 
@@ -58,7 +58,7 @@ Evidence and checkpoints: [Deployment TASKS](TASKS.md).
 
 ## Historical foundation
 
-Rails and Next.js scaffolding and local production Postgres configuration
+Rails (since replaced by Express/TypeScript) and Next.js scaffolding and local production Postgres configuration
 were completed before the planning restart. Preserve their existing evidence
 in [Backend TASKS](backend/TASKS.md) and
 [Frontend TASKS](frontend/TASKS.md); do not repeat scaffolding or infer
@@ -74,3 +74,6 @@ completed feature lifecycles from that foundation.
   DEPLOY remains blocked. Backend skeleton evidence is in its own TASKS.
 - 2026-10-24: User accepted BACKEND Stage 2 and authorized Stage 3; awaiting
   implementation task selection. FRONTEND and DEPLOY stages remain unchanged.
+- 2026-12-02: Rewrite the BACKEND implementation in Express/TypeScript (branch
+  `express-typescript-backend`). The API contract is unchanged; DEPLOY planning
+  must target the Node.js runtime. FRONTEND and DEPLOY stages are unchanged.

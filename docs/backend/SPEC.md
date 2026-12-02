@@ -2,7 +2,7 @@
 
 ## Scope and ownership
 
-Subproject ID: **BACKEND**. Provide the Rails API for one shared bookclub
+Subproject ID: **BACKEND**. Provide the Express/TypeScript API for one shared bookclub
 timeline and admin-authorized book management, with a Users table for admin accounts.
 Non-admin user functionality is outside this project's current scope.
 [Roadmap](ROADMAP.md) and [tasks](TASKS.md) track its independent lifecycle,
@@ -10,6 +10,13 @@ Stage 2 completed and Stage 3 authorized 2026-10-24; model work and BE-AUTH
 and book CRUD, event projection and timeline pagination/cache revisions are
 implemented. Other implementation requires user-selected tasks.
 [Deployment](../SPEC.md) follows completion of both apps.
+
+**2026-12-02 rewrite:** the backend was reimplemented in Express/TypeScript.
+Requirements, the HTTP contract and the policies below are unchanged; only
+the implementation stack changed. Rails-specific wording in this document
+(models, rake tasks, `bin/rails`, Solid Cache, `rack-cors`, `has_secure_password`,
+`generates_token_for`) describes the original implementation and is mapped to
+its replacement in [Express/TypeScript rewrite](#expresstypescript-rewrite).
 
 The accepted [shared timeline layout](../BOOKEVENT_TIMELINE_LAYOUT_PLAN.md)
 replaces event-count pagination and the proportional-gap/slider design.
@@ -187,9 +194,45 @@ and Rails mapping are recorded in the structural schema below.
   Fixtures retain explicit ranks; production seed Books receive ranks at sync,
   not during seeding. First run processes all books up to the captured bound.
 
+## Express/TypeScript rewrite
+
+Approved 2026-12-02. Stack: Node.js 22+, Express 5, TypeScript (ESM), Kysely
+with `better-sqlite3` (development/test) or `pg` (production), `bcryptjs`,
+`cors`, Vitest and supertest. Source lives in `backend/src`; tests in
+`backend/test`. Scripts: `npm run dev|build|start|check|migrate`.
+
+| Original (Rails) | Replacement |
+| --- | --- |
+| Active Record models, `db/schema.rb`, migrations | Kysely types (`src/db/schema.ts`) and migrations (`src/db/migrations`); same tables, constraints and indexes, timestamps stored as UTC (ISO text on SQLite, `timestamptz` on PostgreSQL) |
+| `has_secure_password` | bcrypt hash in `users.password_digest` via `bcryptjs` |
+| `generates_token_for :api_access` | HMAC-signed token (`src/auth.ts`, `src/signing.ts`) signed with `SECRET_KEY_BASE`, 12-hour expiry, bound to the bcrypt salt; current `is_admin` is checked per request |
+| Solid Cache (`Rails.cache`, login counters) | `cache_entries` table (`src/cache.ts`): fixed non-sliding expiry, atomic upsert counter, written in the same transaction as sync |
+| `message_verifier` cursor | HMAC-signed cursor with the same private payload (version, revision, direction, boundary) |
+| `rack-cors` | `cors` with an exact `FRONTEND_ORIGIN` match, no credentials; disallowed origins receive no CORS headers |
+| `trusted_proxies` / `remote_ip` | Express `trust proxy` list from `TRUSTED_PROXY_CIDRS`; invalid entries fail boot |
+| `bin/rails admin:provision` | `npm run admin:provision` (PostgreSQL table lock / SQLite single-writer transaction) |
+| `bin/rails book_events:sync` | `npm run book-events:sync` |
+| `bin/rails book_events:refresh_cache` | `npm run book-events:refresh-cache` |
+| `bin/rails db:migrate` / `db:seed` | `npm run migrate` / `npm run db:seed` (migrations use `DATABASE_URL_UNPOOLED` when set) |
+| `RAILS_MASTER_KEY`, `RAILS_MAX_THREADS` | `SECRET_KEY_BASE` (required in production), `DB_POOL_MAX` |
+| Minitest | Vitest + supertest; `TEST_DATABASE_URL` selects a disposable PostgreSQL database |
+
+Preserved without change: all routes, response and error schemas, validation
+rules (including the 400/422 distinction), 30-day UTC spans, 24-hour pinned
+revisions with 410 recovery, randomized rank policy, incremental sync with
+captured bound and checkpoint, 10 logins/IP/3 minutes with `Retry-After: 180`,
+Books-only idempotent seeds and public event detail. Staging seeds now live in
+`src/seeds/books.ts` instead of `db/seeds/books.yml`.
+
+Known differences: the Rails `/up` health response is a plain `OK` body;
+unknown routes return a JSON 404 `not_found`; token and cursor strings are
+not compatible with the Rails implementation (existing tokens and cursors
+require re-login/restart). Unused Rails-only components (Active Job, Solid
+Queue/Cable, Thruster, Brakeman, RuboCop) have no equivalent.
+
 ## Environment baseline
 
-Foundation baseline: Rails 8.1.4 in [Gemfile](../../backend/Gemfile), Ruby 3.4.11
+Historical Rails baseline (superseded by the rewrite above): Rails 8.1.4 in [Gemfile](../../backend/Gemfile), Ruby 3.4.11
 in [.ruby-version](../../backend/.ruby-version), API-only scaffold initially
 containing only `/up`. Stage 2 now adds structural User/Book/BookEvent models
 and explicit HTTP 501 product routes in [routes](../../backend/config/routes.rb).
@@ -204,8 +247,9 @@ Solid Cache uses the primary database; Solid Queue/Cable have been removed.
 These are completed foundation facts, not unfinished implementation tasks.
 Neon and live deployment remain unverified.
 
-Existing checks: from `backend/`, `bin/rails test`, `bin/rails zeitwerk:check`,
-`bin/rubocop`, and `bin/brakeman`. Preserve historical container commands in
+Checks after the rewrite: from `backend/`, `npm run check` (TypeScript
+typecheck, ESLint and the Vitest suite) and `npm run build`. Historical Rails
+checks were `bin/rails test`, `bin/rails zeitwerk:check`, `bin/rubocop` and `bin/brakeman`. Preserve historical container commands in
 [TASKS](TASKS.md); Stage 2 checks and exact expected failures are recorded there.
 
 ## Acceptance coverage

@@ -1,5 +1,53 @@
 # Backend tasks
 
+## Express/TypeScript rewrite (2026-12-02)
+
+**Completed, uncommitted** — branch `express-typescript-backend`. Requested by
+the user; reimplements BACKEND-1 through BACKEND-6 without changing the
+contract. Mapping and known differences: [SPEC](SPEC.md#expresstypescript-rewrite).
+Authorization: implementation only; no commit, push or publication.
+
+- [x] Remove the Rails application (`app/`, `config/`, `db/`, `test/`, Gemfile,
+  Dockerfile, bin scripts, RuboCop/Brakeman/CI config) from `backend/`.
+- [x] Scaffold Node project: `package.json`, strict `tsconfig`, ESLint, Vitest.
+- [x] Config: environment parsing, exact `FRONTEND_ORIGIN`, `TRUSTED_PROXY_CIDRS`
+  validation, production-required `DATABASE_URL`/`SECRET_KEY_BASE`.
+- [x] Database: Kysely on SQLite/PostgreSQL; migration with the original
+  tables, check constraints and indexes plus `cache_entries`.
+- [x] Auth: bcrypt users, signed 12-hour tokens bound to the password salt,
+  current-role checks, database-backed 10/3-minute login limiter.
+- [x] Books CRUD with 400/404/422 semantics, conditional review exposure, and
+  event reconciliation/removal on update and delete.
+- [x] `book-events:sync` (rank policy, captured bound, atomic watermark and
+  publication, sanitized failure records), `refresh-cache`, Books-only seeds,
+  one-time admin provisioning, timeline spans/cursors/revisions, public event
+  detail, CORS.
+- [x] Tests: 58 Vitest/supertest tests covering auth, tampered/expired tokens,
+  rate limiting and trusted proxies, CRUD validation, sync ranks/idempotence/
+  failure rollback, forward/backward paging, anchors, error codes, pinned
+  revisions and 410, event detail, seeds, CORS and configuration.
+- [x] Update README, `backend/README.md`, `.env.example`, `requests.http`,
+  ROADMAP, SPEC and this file.
+
+Validation (2026-12-02):
+
+- `cd backend && npm run check`: typecheck, ESLint and 58 tests pass on SQLite.
+- Disposable `postgres:17` container, `TEST_DATABASE_URL=postgres://… npx vitest
+  run --no-file-parallelism`: 58 tests pass (container removed afterward).
+- `npm run build` succeeds. With a temporary SQLite file: `db:migrate`,
+  `admin:provision` (second run refused), `db:seed` (17 books), `book-events:sync`,
+  `book-events:refresh-cache`, then `GET /up` and `GET /book-events` against
+  the built server returned the expected responses.
+- Skipped: browser/frontend end-to-end and Neon/Vercel deployment checks;
+  frontend integration was not exercised against the new server.
+- Residual risks: advanced concurrent-sync coordination remains deferred as
+  before; SQLite serializes writes through one connection, PostgreSQL relies
+  on transactions and the provisioning table lock; deployment packaging of
+  the Express app is unresolved DEPLOY work.
+
+Everything below this section is the original Rails-era record, preserved as
+history; commands and file paths in it refer to the removed implementation.
+
 ## Current scope and session
 
 - ID: **BACKEND**; [SPEC](SPEC.md), [ROADMAP](ROADMAP.md).

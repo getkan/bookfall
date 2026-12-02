@@ -17,7 +17,7 @@ planned. [Backend SPEC](../backend/SPEC.md) owns the shared API contract.
 ### FRONTEND-0: Application routes and API integration
 
 - Use the existing Next.js/React application in `frontend/`, consuming the
-  Rails API in `backend/`; do not create a second frontend project.
+  Express API in `backend/`; do not create a second frontend project.
 - Provide the following routes. Next.js dynamic route segments use `[id]`.
   In `/timeline/<id>`, `<id>` is a BookEvent ID. In admin book routes it is
   a Book ID.

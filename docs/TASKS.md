@@ -19,7 +19,7 @@ they are not an implementation queue or authorization:
 
 - Verify Vercel/Neon support, environment mapping, staging branch/aliases,
   and secrets delivery (DEPLOY-1, DEPLOY-2, DEPLOY-5).
-- Configure the Rails image, Vercel projects, and frontend API integration
+- Configure the Express API packaging, Vercel projects, and frontend API integration
   (DEPLOY-1, DEPLOY-2).
 - Configure environment-specific migrations and staging seeds
   (DEPLOY-3, DEPLOY-4).
@@ -31,8 +31,9 @@ they are not an implementation queue or authorization:
 
 Selected future checks, not executed in this documentation session:
 
-- From `backend/`: `docker build -f Dockerfile.vercel .` after that file
-  exists; boot with `PORT` and a disposable Postgres database and check `/up`.
+- From `backend/`: `npm run build`, then boot `npm start` with `PORT`, a disposable
+  Postgres `DATABASE_URL` and `SECRET_KEY_BASE`, and check `/up`; build any
+  deployment image once its Dockerfile exists.
 - Run the migration workflow for staging and production after authorization;
   check `db:migrate:status` and staging seed idempotence.
 - Run each child's complete local gate plus real-browser end-to-end checks

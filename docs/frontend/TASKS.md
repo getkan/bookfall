@@ -55,7 +55,7 @@ Harness/discovery failures and unrelated regressions block Stage 2 exit.
 ## Completed foundation: Next.js scaffold
 
 Preserved from the original combined scaffold record, not rerun this session.
-[Backend TASKS](../backend/TASKS.md) preserves the Rails portion.
+[Backend TASKS](../backend/TASKS.md) preserves the original Rails-era portion.
 
 - Acceptance: apps in separate directories, root README setup/validation,
   original SPEC recording stack and unresolved product decisions.
