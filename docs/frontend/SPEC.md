@@ -16,9 +16,11 @@ planned. [Backend SPEC](../backend/SPEC.md) owns the shared API contract.
 
 ### FRONTEND-0: Application routes and API integration
 
-- Use the existing Next.js/React application in `frontend/`, consuming the
+- Build `frontend/` as a Vite/React single-page app (React Router, Tailwind 4,
+  shared [getkan-css](https://github.com/getkan/getkan-css) styles) consuming the
   Express API in `backend/`; do not create a second frontend project.
-- Provide the following routes. Next.js dynamic route segments use `[id]`.
+  Vercel serves it statically with a catch-all rewrite to `index.html`.
+- Provide the following routes. Dynamic segments are `:id` in React Router.
   In `/timeline/<id>`, `<id>` is a BookEvent ID. In admin book routes it is
   a Book ID.
 
@@ -112,7 +114,8 @@ planned. [Backend SPEC](../backend/SPEC.md) owns the shared API contract.
 - If consuming protected endpoints, send the backend bearer token, hold it
   only in memory, and discard it on logout; no localStorage/cookie storage.
 - Keep API configuration environment-specific. Jointly decide direct-browser
-  requests versus a Next.js proxy and consequent CORS behavior.
+  requests versus a proxy and consequent CORS behavior. First pass: direct browser
+  requests to `VITE_API_URL`, with the backend `FRONTEND_ORIGIN` allowing the origin.
 - Define keyboard/screen-reader access, reading order, focus preservation,
   responsive support, and measurable performance targets during Stage 1.
 - Additional accounts/roles are not planned. Admin book management is now
@@ -160,16 +163,14 @@ planned. [Backend SPEC](../backend/SPEC.md) owns the shared API contract.
 
 ## Environment baseline
 
-Observed [package manifest](../../frontend/package.json): Next.js 16.4.2,
-React/React DOM 19.3.0, TypeScript 5, Tailwind 4, ESLint 9. Node.js 20.9+
-is the documented runtime requirement. Local frontend port is 3000.
-The current page is a generated placeholder; no product/API integration exists.
+See the [package manifest](../../frontend/package.json): Vite, React 19,
+React Router, TypeScript, Tailwind 4, ESLint, Vitest. Node.js 22+. Local frontend
+port is 3000; API URL comes from `VITE_API_URL` (default `http://localhost:3001`).
 
-Available validation: `npm run lint`, `npm run build` from `frontend/`.
-There is no test script or frontend test harness yet; choose/setup one in
-approved Stage 2, not a fictitious existing `npm test` gate.
-Follow [frontend agent instructions](../../frontend/AGENTS.md) and relevant
-installed Next.js guides before future application-code work.
+Validation from `frontend/`: `npm run lint`, `npm run build`, `npm test`.
+First-pass limits: collisions stack only (no half-label spill), no pixel-height
+estimation for unloaded dates, and the app consumes getkan-css from a git
+branch until that package is merged and tagged.
 
 Historical foundation audit: zero production advisories; five high-severity
 development lint dependency advisories. These are old results, not current
