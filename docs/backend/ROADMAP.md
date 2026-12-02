@@ -2,13 +2,29 @@
 
 ## BACKEND lifecycle
 
-Outcome: tested Rails book management and a consistent, revision-pinned,
-date-range timeline API. Requirements: [SPEC](SPEC.md).
+Outcome: tested Express/TypeScript book management and a consistent,
+revision-pinned, date-range timeline API (rewritten from the original Rails
+implementation; the HTTP contract is unchanged). Requirements: [SPEC](SPEC.md).
 Evidence and checkpoints: [TASKS](TASKS.md).
 
 | ID | Lifecycle stage | Status | Dependencies | Next approval |
 | --- | --- | --- | --- | --- |
-| BACKEND | Stage 4: review and handoff | Completed; review finding remediated, SQLite/PostgreSQL gates pass | Remediation commit checkpoint | Explicit commit/publication authorization |
+| BACKEND | Stage 4: review and handoff | Express/TypeScript rewrite implemented on branch `express-typescript-backend`; SQLite/PostgreSQL gates pass | Review of the rewrite and commit checkpoint | Explicit commit/publication authorization |
+
+### Express/TypeScript rewrite
+
+- Scope: replace the Rails application in `backend/` with Express 5 and
+  TypeScript, preserving the HTTP contract, data model, ranks, revisions and
+  security policies in [SPEC](SPEC.md). Framework mapping is recorded in the
+  SPEC section "Express/TypeScript rewrite".
+- Status: implemented and validated (`npm run check`, 58 tests, on SQLite and
+  disposable PostgreSQL 17; live CLI and HTTP smoke run). Evidence is in
+  [TASKS](TASKS.md). The Rails implementation remains in git history on the
+  base branch; no Ruby code, Gemfile or Rails tooling remains in `backend/`.
+- Not started or changed: FRONTEND and DEPLOY lifecycles. Deployment
+  configuration (container/function packaging, scheduler) is still DEPLOY work.
+- Approval: the user requested the rewrite on 2026-12-02. It does not grant
+  commit, push or publication authorization.
 
 Frontend integration depends on this API. Deployment depends on both completed
 subprojects. Neither dependency grants permission to advance another lifecycle.
@@ -96,7 +112,9 @@ subprojects. Neither dependency grants permission to advance another lifecycle.
   equal-rank collision tie order remains to refine. Advanced sync concurrency
   is deferred with residual race risk, not claimed solved.
 - Rails scaffold and local production Postgres/cache configuration were
-  completed previously; evidence remains in TASKS, not rerun here.
+  completed previously and are superseded by the rewrite; evidence remains
+  in TASKS as history. Rails/Solid Cache wording in the stage notes below
+  describes the original implementation.
 - 2026-10-24: Restart requirements in a separate BACKEND lifecycle. Replace
   event-count pagination with shared revision-pinned date spans.
 - 2026-10-24: Record user-selected Books/BookEvents/Users schema. Separate
@@ -132,3 +150,9 @@ subprojects. Neither dependency grants permission to advance another lifecycle.
 - 2026-10-24: Accept completed Stage 2 design/baseline and authorize Stage 3.
   Reconcile stale policy notes; await user-selected implementation tasks.
   FRONTEND and DEPLOY lifecycles and publication approvals are unchanged.
+- 2026-12-02: Rewrite the backend in Express/TypeScript on branch
+  `express-typescript-backend` at the user's request. Same endpoints, error
+  schemas, 30-day UTC spans, immutable 24-hour revisions, rank policy, login
+  rate limit and CORS policy. Solid Cache is replaced by a `cache_entries`
+  table; rake tasks become `npm run` CLI commands. FRONTEND and DEPLOY
+  lifecycles and publication approvals are unchanged.

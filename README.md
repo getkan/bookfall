@@ -11,12 +11,11 @@ finished each book they have read.
   days have uniform height; event types and collision stacking can expand a
   day's row. Rank-based columns keep event pairs associated, with spill/stack
   resolution to prevent label overlap. There is no pixels-per-day slider.
-- The site is built with a Rails API backend and a Next.js/React frontend and
-  targets Vercel after both subprojects are completed. The proposed Next.js
-  deployment is native; the proposed Rails API deployment is a container
-  image on Vercel Functions using a `Dockerfile.vercel`
-  (see [Vercel's Rails guide](https://vercel.com/kb/guide/does-vercel-support-ruby-on-rails-applications)
-  and [container images](https://vercel.com/docs/functions/container-images)).
+- The site is built with an Express/TypeScript API backend and a Next.js/React
+  frontend and targets Vercel after both subprojects are completed. The
+  proposed Next.js deployment is native; the Express API deployment (native
+  Vercel Node.js function or container image) is to be confirmed during
+  deployment planning (see [Express on Vercel](https://vercel.com/docs/frameworks/backend/express)).
 
 Product details are being re-established in the
 [backend specification](docs/backend/SPEC.md) and
@@ -25,17 +24,15 @@ Product details are being re-established in the
 
 ## Stack
 
-- Backend: Ruby 3.4.11, Rails 8.1.4, API-only application
+- Backend: Node.js 22 or newer, Express 5, TypeScript, Kysely query builder
 - Frontend: Next.js 16.4.2, React 19.3.0, TypeScript, Node.js 20.9 or newer
 - Databases: SQLite for local development and test; PostgreSQL (Neon via
-  Vercel) in production, read from `DATABASE_URL`. Solid Cache stores
-  `Rails.cache` in the primary database.
+  Vercel) in production, read from `DATABASE_URL`. Timeline revisions and
+  login counters use a database-backed `cache_entries` table.
 
 ## Requirements
 
-- Ruby 3.4.11 and Bundler
-- Ruby development headers and a C compiler for native gems
-- Node.js 20.9 or newer and npm
+- Node.js 22 or newer and npm
 
 ## Run locally
 
@@ -43,9 +40,9 @@ In one terminal:
 
 ```sh
 cd backend
-bundle install
-bin/rails db:migrate
-bin/rails server -p 3001
+npm ci
+npm run migrate
+npm run dev
 ```
 
 In another terminal:
@@ -56,7 +53,7 @@ npm ci
 npm run dev -- --port 3000
 ```
 
-The frontend is available at <http://localhost:3000>. The Rails API listens on
+The frontend is available at <http://localhost:3000>. The Express API listens on
 <http://localhost:3001>. Login, book CRUD, admin authorization and the public
 timeline endpoint are implemented;
 book routes reject missing or
@@ -69,7 +66,7 @@ backend environment (locally, the gitignored `.env` is supported), then run:
 
 ```sh
 cd backend
-bin/rails admin:provision
+npm run admin:provision
 ```
 
 Provisioning is explicit and one-time: it fails if an admin already exists or
@@ -81,8 +78,7 @@ admin role. No refresh token or cookie session is issued.
 
 Login permits 10 attempts per IP per 3 minutes, counting successful and failed
 credentials. Further attempts return 429 with a conservative `Retry-After: 180`.
-The limiter uses database-backed Solid Cache in every environment, independent
-of the timeline cache; database migrations must be applied before login.
+The limiter uses the database-backed cache table in every environment; database migrations must be applied before login.
 Cache unavailability raises an error rather than disabling the limit.
 
 `TRUSTED_PROXY_CIDRS` defaults to empty: forwarded IP headers are ignored for
@@ -97,7 +93,7 @@ Open [backend/requests.http](backend/requests.http) with the VS Code REST Client
 extension and send requests individually against the local API. Set
 `ADMIN_USERNAME` and `ADMIN_PASSWORD` in the environment inherited by the
 client; never put real credentials or tokens in the tracked file.
-Run `bin/rails admin:provision` before login can succeed on a fresh database.
+Run `npm run admin:provision` before login can succeed on a fresh database.
 
 Run login first to capture the bearer token, then create the disposable sample
 book before its read/update/delete requests. The delete request targets that
@@ -111,14 +107,14 @@ Create missing events after seeding or book changes with:
 
 ```sh
 cd backend
-bin/rails book_events:sync
+npm run book-events:sync
 ```
 
 The first run processes all Books; subsequent runs use an inclusive updated_at
 checkpoint and a captured run-start bound. Event writes and checkpoint updates
 are atomic; failed runs log/raise and retain the prior watermark for retry.
 The task records status, counts, times and sanitized failure class in
-`TaskCheckpoint` under `book_events_sync`. Run one sync at a time; advanced
+`task_checkpoints` under `book_events_sync`. Run one sync at a time; advanced
 concurrent-write/overlap coordination remains deferred.
 
 New books receive a random rank in 1..12 unused by STARTs on their UTC start
@@ -127,7 +123,7 @@ randomly among the least-used ranks across those groups. Both events share the
 rank; existing ranks survive edits, added completion and reruns. Frontend
 spill/stack handles collisions. Unfinished books consider only the start day.
 Every sync also publishes a fresh timeline revision, including no-op runs so
-hard deletions are reflected. Event reconciliation, Solid Cache publication
+hard deletions are reflected. Event reconciliation, cache publication
 and successful checkpoint advancement commit in one primary-database transaction.
 Publication failure rolls all three back; older pinned revisions stay usable.
 External invocation scheduling remains deployment work.
@@ -152,11 +148,11 @@ After sync or Book edits/deletions, publish updated committed data explicitly:
 
 ```sh
 cd backend
-bin/rails book_events:refresh_cache
+npm run book-events:refresh-cache
 ```
 
 Refresh preserves older available revisions and does not advance the sync
-checkpoint. Development and production use shared database-backed Solid Cache,
+checkpoint. Development and production use the shared database-backed cache,
 so the task publishes to the running API process. Cache write failures raise;
 there is no successful empty-data fallback.
 
@@ -164,8 +160,12 @@ there is no successful empty-data fallback.
 
 ```sh
 cd backend
-bin/rails test
+npm run check   # typecheck, lint and tests (SQLite)
 ```
+
+To run the backend suite against a disposable PostgreSQL database, set
+`TEST_DATABASE_URL` (the test schema is dropped and recreated) and run
+`npx vitest run --no-file-parallelism`.
 
 ```sh
 cd frontend
@@ -181,24 +181,24 @@ npm run build
 | Frontend | [SPEC](docs/frontend/SPEC.md) | [ROADMAP](docs/frontend/ROADMAP.md) | [TASKS](docs/frontend/TASKS.md) |
 | Deployment, after both complete | [SPEC](docs/SPEC.md) | [ROADMAP](docs/ROADMAP.md) | [TASKS](docs/TASKS.md) |
 
-Backend implementation, SQLite/PostgreSQL acceptance and approved Stage 4
-feature-wide review are complete; remediation awaits commit/handoff. Frontend remains
-in requirements planning (Stage 1).
+The backend was rewritten from Rails to Express/TypeScript with the same HTTP
+contract (see the backend [ROADMAP](docs/backend/ROADMAP.md)); the rewrite
+awaits review and commit/publication authorization. Frontend remains in
+requirements planning (Stage 1).
 Both retain completed foundation history. Backend timeline pagination,
 explicit cache publication, sync event projection and completed-book reviews
 in timeline events are implemented. Timeline event reviews remain null for
 unfinished books.
-`bin/rails db:seed` idempotently creates staging Books only; it creates no
-users or BookEvents (run `bin/rails book_events:sync` afterward).
+`npm run db:seed` idempotently creates staging Books only; it creates no
+users or BookEvents (run `npm run book-events:sync` afterward).
 Direct-browser CORS permits only `FRONTEND_ORIGIN`, including Authorization and
 JSON preflights for GET/POST/PATCH/DELETE/OPTIONS/HEAD, without cookie credentials.
 Set an exact HTTP(S) origin without a path, trailing slash or wildcard; production
 requires it, while development/test default to `http://localhost:3000`.
-Invalid values stop application boot. Restart Rails after changing this setting.
+Invalid values stop application boot. Restart the API after changing this setting.
 CORS does not replace admin authentication.
-The full backend suite passes on SQLite and disposable PostgreSQL 17.11
-(124 tests/1,625 assertions), along with production-configured migrations,
-cache checks and a live HTTP walkthrough. Initial-admin provisioning serializes
+The rewritten backend suite (58 tests) passes on SQLite and disposable
+PostgreSQL 17. Initial-admin provisioning serializes
 concurrent calls before checking/creating an admin. See
 [backend validation evidence](docs/backend/TASKS.md) for disposable checks.
 Every subproject has independent approvals. The top-level documents cover
@@ -206,8 +206,8 @@ deployment, not application tasks.
 
 ## Learning resources
 
-- [Rails Guides](https://guides.rubyonrails.org/) and the [Rails API-only
-  applications guide](https://guides.rubyonrails.org/api_app.html)
+- [Express documentation](https://expressjs.com/) and the
+  [Kysely documentation](https://kysely.dev/)
 - [Next.js documentation](https://nextjs.org/docs) and [Learn
   Next.js](https://nextjs.org/learn)
 - [React Learn](https://react.dev/learn)

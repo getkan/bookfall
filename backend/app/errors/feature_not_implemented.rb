@@ -1,2 +1,0 @@
-class FeatureNotImplemented < StandardError
-end

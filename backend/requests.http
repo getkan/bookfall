@@ -1,9 +1,8 @@
 # VS Code REST Client request collection.
-# Start Rails on port 3001; send requests individually, not as a batch.
+# Start the API on port 3001 (npm run dev); send requests individually, not as a batch.
 # Set ADMIN_USERNAME and ADMIN_PASSWORD in the REST Client process environment.
 # Do not paste real credentials or tokens into this tracked file.
-# Run bin/rails admin:provision once before login on a fresh database.
-# Login/auth and book listing are implemented; book detail/writes and timeline remain 501.
+# Run npm run admin:provision once before login on a fresh database.
 @baseUrl = http://localhost:3001
 @username = admin 
 @password = password
