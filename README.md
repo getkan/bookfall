@@ -11,9 +11,9 @@ finished each book they have read.
   days have uniform height; event types and collision stacking can expand a
   day's row. Rank-based columns keep event pairs associated, with spill/stack
   resolution to prevent label overlap. There is no pixels-per-day slider.
-- The site is built with an Express/TypeScript API backend and a Next.js/React
-  frontend and targets Vercel after both subprojects are completed. The
-  proposed Next.js deployment is native; the Express API deployment (native
+- The site is built with an Express/TypeScript API backend and a Vite/React
+  single-page-app frontend and targets Vercel after both subprojects are completed. The
+  SPA deploys as static files with a catch-all rewrite (`frontend/vercel.json`); the Express API deployment (native
   Vercel Node.js function or container image) is to be confirmed during
   deployment planning (see [Express on Vercel](https://vercel.com/docs/frameworks/backend/express)).
 
@@ -25,7 +25,8 @@ Product details are being re-established in the
 ## Stack
 
 - Backend: Node.js 22 or newer, Express 5, TypeScript, Kysely query builder
-- Frontend: Next.js 16.4.2, React 19.3.0, TypeScript, Node.js 20.9 or newer
+- Frontend: Vite, React 19, React Router, TypeScript, Tailwind CSS 4 with the shared
+  [getkan-css](https://github.com/getkan/getkan-css) theme, Node.js 22 or newer
 - Databases: SQLite for local development and test; PostgreSQL (Neon via
   Vercel) in production, read from `DATABASE_URL`. Timeline revisions and
   login counters use a database-backed `cache_entries` table.
@@ -50,7 +51,7 @@ In another terminal:
 ```sh
 cd frontend
 npm ci
-npm run dev -- --port 3000
+npm run dev
 ```
 
 The frontend is available at <http://localhost:3000>. The Express API listens on
@@ -171,6 +172,7 @@ To run the backend suite against a disposable PostgreSQL database, set
 cd frontend
 npm run lint
 npm run build
+npm test
 ```
 
 ## Planning documents
@@ -208,6 +210,5 @@ deployment, not application tasks.
 
 - [Express documentation](https://expressjs.com/) and the
   [Kysely documentation](https://kysely.dev/)
-- [Next.js documentation](https://nextjs.org/docs) and [Learn
-  Next.js](https://nextjs.org/learn)
+- [Vite](https://vite.dev/guide/) and [React Router](https://reactrouter.com/)
 - [React Learn](https://react.dev/learn)

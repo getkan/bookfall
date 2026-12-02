@@ -52,7 +52,22 @@ Harness/discovery failures and unrelated regressions block Stage 2 exit.
   after commit confirmation or explicit instruction to continue without
   committing. No implicit staging/committing; no new checkpoint passed here.
 
-## Completed foundation: Next.js scaffold
+## First-pass React SPA
+
+Vite/React SPA replaced the Next.js scaffold: landing, `/timeline` (30-day
+spans loaded by IntersectionObserver, revision-expiry restart, retry), `/timeline/:id`
+(via `GET /book-event/:id`), and `/admin` (in-memory-token login, list, add/edit
+form, confirmed delete; 401/403 signs out). Column counts 4/6/8/12 by width;
+layout is a pure function in `src/layout.ts` (stack-only collisions).
+
+- `cd frontend && npm run lint && npm run build && npm test`: passed (6 layout tests).
+- Real-browser (Playwright) against seeded SQLite backend: timeline loaded 91 days
+  over 4 spans, 19 labels with no overlap or horizontal scroll; admin login and
+  list worked.
+- Not done: spill resolution, dark-mode visual check, admin create/edit/delete
+  browser pass, accessibility audit, deployment.
+
+## Completed foundation: Next.js scaffold (historical)
 
 Preserved from the original combined scaffold record, not rerun this session.
 [Backend TASKS](../backend/TASKS.md) preserves the original Rails-era portion.

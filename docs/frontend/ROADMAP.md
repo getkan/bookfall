@@ -2,7 +2,7 @@
 
 ## FRONTEND lifecycle
 
-Outcome: Next.js/React landing page, shared calendar-row timeline with
+Outcome: Vite/React single-page-app landing page, shared calendar-row timeline with
 deterministic, collision-safe labels and continuous revision-consistent
 loading, public BookEvent details, authenticated admin book management, and a
 visual design adapted from the selected reference project.
