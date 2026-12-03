@@ -35,20 +35,7 @@ export function App() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className={`border-highlight-dark flex items-center justify-between gap-2 border-b-2 px-4 py-6 sm:gap-5 sm:px-[5%]${isTimeline ? " bg-background sticky top-0 z-10 max-[320px]:px-3 sm:py-5" : ""}`}>
-        <a className={isTimeline
-          ? "flex shrink-0 items-center gap-1 font-bold whitespace-nowrap focus-visible:outline-solid min-[360px]:gap-2 min-[360px]:text-xl sm:text-3xl"
-          : "text-lg font-extrabold tracking-tighter"} href="/" onClick={link}>
-          {isTimeline ? <BookfallMark iconClassName="size-5 min-[360px]:size-7 sm:size-9" />
-            : <>BOOKFALL<span className="text-reading-started/90">.</span></>}
-        </a>
-        {isTimeline ? <div className="text-highlight-light flex gap-2 text-[9px] tracking-wide min-[321px]:text-[10px] sm:gap-3.5" role="group" aria-label="Reading status legend">
-          <span className="whitespace-nowrap"><i className="bg-reading-started/75 mr-1 inline-block size-2 rounded-full min-[321px]:mr-2" aria-hidden="true" /> STARTED</span>
-          <span className="whitespace-nowrap"><i className="bg-reading-finished/75 mr-1 inline-block size-2 rounded-full min-[321px]:mr-2" aria-hidden="true" /> FINISHED</span>
-        </div> : <nav className="text-sm" aria-label="Public navigation">
-          <a className="link" href="/timeline" onClick={link}>The timeline <span aria-hidden="true">↗</span></a>
-        </nav>}
-      </header>
+      <SiteHeader isTimeline={isTimeline} />
       <main id="main" className="flex-1">
         {isTimeline ? <Timeline /> :
           detail ? <EventDetail key={detail[1]} id={detail[1]} /> :
@@ -57,6 +44,20 @@ export function App() {
       </main>
     </div>
   );
+}
+
+function SiteHeader({ isTimeline }: { isTimeline: boolean }) {
+  return <header className={`border-highlight-dark flex items-center justify-between gap-2 border-b-2 px-4 py-6 sm:gap-5 sm:px-[5%]${isTimeline ? " bg-background sticky top-0 z-10 max-[320px]:px-3 sm:py-5" : ""}`}>
+    <a className="flex shrink-0 items-center gap-1 font-bold whitespace-nowrap focus-visible:outline-solid min-[360px]:gap-2 min-[360px]:text-xl sm:text-3xl" href="/" onClick={link}>
+      <BookfallMark iconClassName="size-5 min-[360px]:size-7 sm:size-9" />
+    </a>
+    {isTimeline ? <div className="text-highlight-light flex gap-2 text-[9px] tracking-wide min-[321px]:text-[10px] sm:gap-3.5" role="group" aria-label="Reading status legend">
+      <span className="whitespace-nowrap"><i className="bg-reading-started/75 mr-1 inline-block size-2 rounded-full min-[321px]:mr-2" aria-hidden="true" /> STARTED</span>
+      <span className="whitespace-nowrap"><i className="bg-reading-finished/75 mr-1 inline-block size-2 rounded-full min-[321px]:mr-2" aria-hidden="true" /> FINISHED</span>
+    </div> : <nav className="text-sm" aria-label="Public navigation">
+      <a className="link" href="/timeline" onClick={link}>The timeline <span aria-hidden="true">↗</span></a>
+    </nav>}
+  </header>;
 }
 
 export function link(event: React.MouseEvent<HTMLAnchorElement>) {

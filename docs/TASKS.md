@@ -6,6 +6,12 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Shared branding (2026-12-02):** Non-landing pages use the same Bookfall
+  wordmark and icon header. Navigation regressions passed, and Chromium checked
+  the timeline, finished detail, admin and not-found headers at 320px and
+  1100px with synthetic data, including keyboard focus and overflow.
+  `env -u TEST_DATABASE_URL npm run check` passed with 71 server tests, 35
+  client tests, three PostgreSQL-only skips, typechecks, lint and builds.
 - **Finished-book details (2026-12-02):** Public FINISH details now expose
   and display reviews alongside format; START details and paginated snapshots
   omit reviews. Focused server and component regressions passed, and Chromium

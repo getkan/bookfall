@@ -813,10 +813,10 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   in at `/admin`; no additional login route is required. Redirects from
   signed-out or expired-session add/edit routes replace the protected history
   entry so Back can reach the preceding page without looping.
-- On the timeline page, the header links home using the landing page's
-  Bookfall wordmark and falling-book icon. It shows the STARTED/FINISHED legend
-  in place of the timeline link. Other non-landing pages retain the timeline
-  navigation link. No page renders a shared footer.
+- All non-landing pages use a shared header that links home with the landing
+  page's Bookfall wordmark and falling-book icon. The timeline header shows
+  the STARTED/FINISHED legend in place of the timeline link. Other non-landing
+  pages retain the timeline navigation link. No page renders a shared footer.
 - The standalone landing page has no site header. A centered intro panel links
   to the timeline, using the reference project's centered, outlined-panel
   layout. Its Bookfall title and short introduction sit above an

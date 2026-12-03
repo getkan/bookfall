@@ -47,12 +47,19 @@ describe("public timeline navigation", () => {
     expect(html).toContain("Reading timeline</h1>");
   });
 
-  it("keeps the timeline navigation link and no landing backdrop on a details page", () => {
+  it("uses the timeline branding and keeps the timeline navigation link on a details page", () => {
     const html = renderPath("/timeline/7");
     const header = html.match(/<header.*?<\/header>/)?.[0];
+    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
     expect(header).toContain('href="/timeline"');
     expect(header).not.toContain("STARTED");
-    expect(html).not.toContain('src="/bookfall.svg"');
+    expect(html).not.toContain("motion-safe:animate-bookfall");
+  });
+
+  it.each(["/admin", "/missing"])("uses the same branding on %s", (path) => {
+    const header = renderPath(path).match(/<header.*?<\/header>/)?.[0];
+    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
+    expect(header).toContain('href="/timeline"');
   });
 
   it("gives the standalone home page a timeline link and decorative falling books without a motion control", () => {
