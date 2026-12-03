@@ -6,6 +6,22 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **React Router migration (2026-12-03):** Replaced custom route matching
+  and navigation with React Router. Focused route and component tests passed;
+  Chromium checked keyboard navigation, detail links, scroll reset, Back,
+  protected-route replacement and expired-session messaging with synthetic
+  responses at 320px and 1100px. `env -u TEST_DATABASE_URL npm run check`
+  passed with 71 server tests, 44 client tests and three PostgreSQL-only skips.
+  The Compose client was rebuilt and recreated; Chromium verified live
+  timeline loading, keyboard navigation, Back and the protected redirect at
+  320px and 1100px with no console errors.
+- **React entry-point split (2026-12-03):** Moved routing, navigation,
+  landing page, header and shared branding out of the entry point without
+  changing the intended UI. Focused component and navigation tests passed.
+  Chromium checked home/timeline navigation and Back at 320px and 1100px,
+  the protected editor redirect and not-found page, with no console errors.
+  `env -u TEST_DATABASE_URL npm run check` passed with 71 server tests,
+  39 client tests and three PostgreSQL-only skips.
 - **Phone timeline lines (2026-12-02):** Decorative reading lines are hidden
   below 640px. The focused component test and Chromium checks at 320px, 639px,
   640px and 1100px passed with synthetic readings. `env -u TEST_DATABASE_URL

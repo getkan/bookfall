@@ -1,8 +1,8 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router";
 import { ApiError, request, type ReadingEvent, type ReadingEventDetail, type TimelinePage } from "./api.ts";
 import { addDays, calendarBoundary, extendInitialGap, geometry, initialTimelinePages, LABEL_GAP, layoutDay, readingConnections, timelineDays, utcMonthStart, type EventAnchor, type ReadingConnection } from "./timeline.ts";
 import { content } from "./classNames.ts";
-import { link } from "./main.tsx";
 import { EventDetails, EventLabel, ReadingLines } from "./event.tsx";
 
 export function CalendarHeading({ boundary }: { boundary: NonNullable<ReturnType<typeof calendarBoundary>> }) {
@@ -232,7 +232,7 @@ export function Timeline() {
                 ref={day.slice(0, 7) === monthStart.slice(0, 7) ? monthAnchor : undefined}><CalendarHeading boundary={boundary} /></div>}
               <div className="relative" data-timeline-day style={{ height: layout.height + LABEL_GAP }}>
                 {layout.items.map(({ event, x, y }) => (
-                  <EventLabel key={event.id} event={event} x={x} y={y} width={g.labelWidth} height={g.labelHeight} onClick={link} />
+                  <EventLabel key={event.id} event={event} x={x} y={y} width={g.labelWidth} height={g.labelHeight} />
                 ))}
               </div>
             </Fragment>
@@ -262,7 +262,7 @@ export function EventDetail({ id }: { id: string }) {
   }, [id]);
   return (
     <section className={`${content} pt-16 pb-24`}>
-      <a className="link mb-6 inline-block text-sm" href="/timeline" onClick={link}>← Back to timeline</a>
+      <Link className="link mb-6 inline-block text-sm" to="/timeline">← Back to timeline</Link>
       {error ? <p className="alert alert-danger" role="alert">{error}</p> : !event ? <p>Loading record...</p> :
         <EventDetails event={event} />}
     </section>

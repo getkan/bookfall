@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
 import { ApiError, request, type Reading } from "./api.ts";
 import { content, eyebrow } from "./classNames.ts";
-import { link, navigate, replace } from "./main.tsx";
 
 const formPanel = "panel max-w-175 gap-5";
 
@@ -41,27 +41,28 @@ export function buildReadingAttributes(
 
 export function Admin({ readingId, token, setToken }: Props) {
   const [message, setMessage] = useState<string | null>(null);
+  const navigate = useNavigate();
 
   useEffect(() => {
-    if (!token && readingId) replace("/admin");
-  }, [token, readingId]);
+    if (!token && readingId) void navigate("/admin", { replace: true });
+  }, [token, readingId, navigate]);
 
   const failed = useCallback((reason: unknown) => {
     if (reason instanceof ApiError && (reason.status === 401 || reason.status === 403)) {
       setToken(null);
       setMessage("Your session is no longer valid. Please sign in again.");
-      replace("/admin");
+      void navigate("/admin", { replace: true });
     } else {
       setMessage(reason instanceof Error ? reason.message : "The request failed.");
     }
-  }, [setToken]);
+  }, [navigate, setToken]);
   const clearError = useCallback(() => setMessage(null), []);
 
   return (
     <section className={`${content} pt-16 pb-24`}>
       <p className={eyebrow}>BOOKFALL / ADMIN</p>
       <div className="mt-5 mb-9 flex items-center justify-between gap-5"><h1 className="text-[clamp(36px,5vw,60px)] leading-tight font-bold tracking-tighter">{token ? readingId ? readingId === "add" ? "Add a book." : "Edit book." : "Manage books." : "Sign in."}</h1>
-        {token && <button className="link" onClick={() => { setToken(null); setMessage(null); navigate("/admin"); }}>Sign out</button>}</div>
+        {token && <button className="link" onClick={() => { setToken(null); setMessage(null); void navigate("/admin"); }}>Sign out</button>}</div>
       {message && <p className="alert alert-danger mb-6" role="alert">{message}</p>}
       {!token ? <Login onLogin={(value) => { setMessage(null); setToken(value); }}
         onError={(reason) => setMessage(reason instanceof Error ? reason.message : "Sign-in failed.")} /> :
@@ -127,19 +128,20 @@ function ReadingList({ token, onError, clearError }: { token: string; onError: (
 
   return <>
     <div className="text-highlight-light mb-6 flex flex-col items-start justify-between gap-5 min-[501px]:flex-row min-[501px]:items-center"><p>Manage the books in the club&apos;s reading record.</p>
-      <a className="btn whitespace-nowrap" href="/admin/reading/add" onClick={link}>Add a book +</a></div>
+      <Link className="btn whitespace-nowrap" to="/admin/reading/add">Add a book +</Link></div>
     {failedToLoad ? <button className="btn" onClick={() => { clearError(); setFailedToLoad(false); setAttempt((value) => value + 1); }}>Retry loading books</button> :
       !books ? <p>Loading books...</p> : books.length === 0 ? <p>No books yet.</p> :
         <ul className="grid gap-2.5">{books.map((book) => <li className="panel items-start justify-between gap-5 p-5 min-[501px]:flex-row min-[501px]:items-center sm:p-5" key={book.id}>
           <div><strong className="wrap-anywhere">{book.title}</strong>{book.author && <p className="hint mt-1.5">by {book.author}</p>}
             <p className="hint">Discord owner: {book.user_id}</p></div>
-          <div className="flex shrink-0 items-center gap-5 text-sm"><a className="link" href={`/admin/reading/${book.id}`} onClick={link}>Edit</a>
+          <div className="flex shrink-0 items-center gap-5 text-sm"><Link className="link" to={`/admin/reading/${book.id}`}>Edit</Link>
             <button className="link" disabled={deleting !== null} onClick={() => void remove(book)}>{deleting === book.id ? "Deleting..." : "Delete"}</button></div>
         </li>)}</ul>}
   </>;
 }
 
 function ReadingEditor({ id, token, onError, clearError }: { id: string; token: string; onError: (reason: unknown) => void; clearError: () => void }) {
+  const navigate = useNavigate();
   const [form, setForm] = useState<ReadingForm>(emptyForm);
   const [book, setReading] = useState<Reading | null>(null);
   const [loaded, setLoaded] = useState(id === "add");
@@ -192,7 +194,7 @@ function ReadingEditor({ id, token, onError, clearError }: { id: string; token: 
   if (failedToLoad) return <button className="btn" onClick={() => { clearError(); setFailedToLoad(false); setAttempt((value) => value + 1); }}>Retry loading book</button>;
   if (!loaded) return <p>Loading book...</p>;
   return <>
-    <a className="link mb-6 inline-block text-sm" href="/admin" onClick={link}>← Back to books</a>
+    <Link className="link mb-6 inline-block text-sm" to="/admin">← Back to books</Link>
     <form className={formPanel} onSubmit={(event) => void submit(event)}>
       <label className="field"><span className="label">Title</span><input className="input" value={form.title} onChange={(event) => change("title", event.target.value)} required /></label>
       <label className="field"><span className="label">Author (optional)</span><input className="input" value={form.author} onChange={(event) => change("author", event.target.value)} /></label>

@@ -1,39 +1,22 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-
-vi.mock("react-dom/client", () => ({ createRoot: () => ({ render() {} }) }));
-
-let App: typeof import("../../src/client/main.tsx").App;
-let replace: typeof import("../../src/client/main.tsx").replace;
-
-beforeAll(async () => {
-  vi.stubGlobal("document", { getElementById: () => ({}) });
-  ({ App, replace } = await import("../../src/client/main.tsx"));
-});
+import { MemoryRouter } from "react-router";
+import { App } from "../../src/client/app.tsx";
 
 afterAll(() => vi.unstubAllGlobals());
 
 function renderPath(pathname: string) {
-  vi.stubGlobal("window", { location: { pathname } });
-  return renderToStaticMarkup(<App />);
+  return renderToStaticMarkup(<MemoryRouter initialEntries={[pathname]}><App /></MemoryRouter>);
 }
 
-describe("protected route redirects", () => {
-  it("replaces the protected history entry instead of pushing another one", () => {
-    const pushState = vi.fn();
-    const replaceState = vi.fn();
-    const dispatchEvent = vi.fn();
-    const scrollTo = vi.fn();
-    vi.stubGlobal("PopStateEvent", vi.fn());
-    vi.stubGlobal("window", { history: { pushState, replaceState }, dispatchEvent, scrollTo });
-    replace("/admin");
-    expect(replaceState).toHaveBeenCalledWith(null, "", "/admin");
-    expect(pushState).not.toHaveBeenCalled();
-    expect(dispatchEvent).toHaveBeenCalledOnce();
-  });
-});
-
 describe("public timeline navigation", () => {
+  it("uses the router location rather than the browser location to select a page", () => {
+    vi.stubGlobal("window", { location: { pathname: "/missing" } });
+    const html = renderToStaticMarkup(<MemoryRouter initialEntries={["/timeline"]}><App /></MemoryRouter>);
+    expect(html).toContain("Reading timeline</h1>");
+    expect(html).not.toContain("Page not found.");
+  });
+
   it.each(["/timeline", "/timeline/"])("shows the legend in the header without the intro or timeline link on %s", (path) => {
     const html = renderPath(path);
     const header = html.match(/<header.*?<\/header>/)?.[0];
@@ -60,6 +43,16 @@ describe("public timeline navigation", () => {
     const header = renderPath(path).match(/<header.*?<\/header>/)?.[0];
     expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
     expect(header).toContain('href="/timeline"');
+  });
+
+  it.each(["/admin/reading", "/admin/other/7", "/TIMELINE"])("renders not found for %s", (path) => {
+    expect(renderPath(path)).toContain("Page not found.");
+  });
+
+  it.each(["/admin/reading/add", "/admin/reading/7/"])("renders admin sign-in for %s when signed out", (path) => {
+    const html = renderPath(path);
+    expect(html).toContain("Sign in.</h1>");
+    expect(html).not.toContain("Page not found.");
   });
 
   it("gives the standalone home page a timeline link and decorative falling books without a motion control", () => {

@@ -29,11 +29,13 @@ finished each book they have read.
 
 Product details, including the accepted timeline layout, are recorded in the
 [specification](docs/SPEC.md).
+For a guided explanation of the React implementation, see
+[Learning React through Bookfall](docs/REACT_GUIDE.md).
 
 ## Stack
 
 - Backend: Node.js, Express 5, TypeScript, Kysely query builder
-- Frontend: Vite, React 19.3.0, TypeScript, Tailwind CSS v4
+- Frontend: Vite, React 19.3.0, React Router 7, TypeScript, Tailwind CSS v4
 - Databases: SQLite for local development and test; PostgreSQL (Neon via
   Vercel) in production, read from `DATABASE_URL`. Timeline revisions and
   login counters use `bookfall_cache_entries`. The bot's `reading` is the

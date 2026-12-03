@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
+import { MemoryRouter } from "react-router";
 import { EventDetails, EventLabel, ReadingLines } from "../../src/client/event.tsx";
 import { readingConnections } from "../../src/client/timeline.ts";
 import type { ReadingEvent } from "../../src/client/api.ts";
@@ -36,15 +37,15 @@ describe("timeline records", () => {
   });
 
   it("links only finished events", () => {
-    const start = renderToStaticMarkup(<EventLabel event={{ ...event, type: "START" }} x={0} y={0} width={140} height={76} onClick={() => {}} />);
-    const finish = renderToStaticMarkup(<EventLabel event={event} x={0} y={0} width={140} height={76} onClick={() => {}} />);
+    const start = renderToStaticMarkup(<MemoryRouter><EventLabel event={{ ...event, type: "START" }} x={0} y={0} width={140} height={76} /></MemoryRouter>);
+    const finish = renderToStaticMarkup(<MemoryRouter><EventLabel event={event} x={0} y={0} width={140} height={76} /></MemoryRouter>);
     expect(start).not.toContain("<a");
     expect(start).not.toContain("tabindex=");
     expect(finish).toContain('href="/timeline/4-finish"');
   });
 
   it("gives the UTC date its own non-wrapping line in each timeline label", () => {
-    const html = renderToStaticMarkup(<EventLabel event={event} x={0} y={0} width={63} height={76} onClick={() => {}} />);
+    const html = renderToStaticMarkup(<MemoryRouter><EventLabel event={event} x={0} y={0} width={63} height={76} /></MemoryRouter>);
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">2026-03-01<\/span>/);
     expect(html).not.toContain("Reader");
   });

@@ -1,4 +1,5 @@
-import { useId, type MouseEventHandler } from "react";
+import { useId } from "react";
+import { Link } from "react-router";
 import type { ReadingEvent, ReadingEventDetail } from "./api.ts";
 import { eyebrow } from "./classNames.ts";
 import type { ReadingConnection } from "./timeline.ts";
@@ -25,9 +26,8 @@ export function ReadingLines({ connections }: { connections: ReadingConnection[]
   </svg>;
 }
 
-export function EventLabel({ event, x, y, width, height, onClick }: {
+export function EventLabel({ event, x, y, width, height }: {
   event: ReadingEvent; x: number; y: number; width: number; height: number;
-  onClick: MouseEventHandler<HTMLAnchorElement>;
 }) {
   const day = event.date.slice(0, 10);
   const name = event.author ? `${event.title} by ${event.author}` : event.title;
@@ -40,8 +40,8 @@ export function EventLabel({ event, x, y, width, height, onClick }: {
   const style = { left: x, top: y, width, height };
   const title = `${day}: ${name}`;
   return event.type === "FINISH" ?
-    <a href={`/timeline/${event.id}`} onClick={onClick} className={`${label} border-reading-finished/75 hover:border-offwhite hover:z-1`}
-      style={style} data-event-id={event.id} title={title} aria-label={description}>{content}</a> :
+    <Link to={`/timeline/${event.id}`} className={`${label} border-reading-finished/75 hover:border-offwhite hover:z-1`}
+      style={style} data-event-id={event.id} title={title} aria-label={description}>{content}</Link> :
     <div role="group" className={`${label} border-reading-started/75`} style={style}
       data-event-id={event.id} title={title} aria-label={description}>{content}</div>;
 }

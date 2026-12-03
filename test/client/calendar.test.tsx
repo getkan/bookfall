@@ -1,9 +1,7 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CalendarHeading } from "../../src/client/pages.tsx";
 import { calendarBoundary } from "../../src/client/timeline.ts";
-
-vi.mock("../../src/client/main.tsx", () => ({ link: vi.fn() }));
 
 describe("calendar headings", () => {
   it("shows month and year without a horizontal rule", () => {

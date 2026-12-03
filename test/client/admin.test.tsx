@@ -1,8 +1,6 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { Reading } from "../../src/client/api.ts";
 import { buildReadingAttributes, type ReadingForm } from "../../src/client/admin.tsx";
-
-vi.mock("../../src/client/main.tsx", () => ({ link: vi.fn(), navigate: vi.fn(), replace: vi.fn() }));
 
 const book: Reading = {
   id: "1", version: "v", title: "A book", author: "An author", user_id: "123", format: null,

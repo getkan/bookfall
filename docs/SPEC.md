@@ -1029,7 +1029,7 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
 ### Environment baseline
 
 The [root package manifest](../package.json) uses Vite, React/React DOM
-19.3.0, TypeScript and ESLint. Node.js 22.13+, 24.x or 26+ is required. Vite serves local
+19.3.0, React Router 7, TypeScript and ESLint. Node.js 22.13+, 24.x or 26+ is required. Vite serves local
 development on port 3000 and proxies the Express API on port 3001. Express
 serves the production build.
 

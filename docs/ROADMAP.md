@@ -376,6 +376,8 @@ does not authorize backend work or parallel implementation.
   Open the timeline at the current UTC month with older dates below, add
   responsive cards and neutral dotted connections, and seed a year of reading
   records. Reuse the landing wordmark and icon in the timeline header.
+- 2026-12-03: Replace custom client-side route matching and navigation with
+  React Router while retaining the existing routes and redirect behavior.
 - 2026-12-02: Address the four review findings: preserve untouched private
   book fields, allow a same-day finish, keep UTC dates visible on narrow
   cards, and replace protected admin history entries on redirect. The root
