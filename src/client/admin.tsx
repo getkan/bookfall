@@ -204,7 +204,7 @@ function ReadingEditor({ id, token, onError, clearError }: { id: string; token: 
       </div>
       <label className="field"><span className="label">Rating (1–5)</span><input className="input" type="number" min="1" max="5" step="1" value={form.rating} onChange={(event) => change("rating", event.target.value)} /></label>
       <label className="field"><span className="label">Review</span><textarea className="input" rows={5} value={form.review} onChange={(event) => change("review", event.target.value)} /></label>
-      <p className="hint">Changes are saved to the bot's reading record. Discord IDs and review text are not published on the timeline.</p>
+      <p className="hint">Changes are saved to the bot's reading record. Finished-book reviews are public; Discord IDs are not.</p>
       <button className="btn" disabled={busy}>{busy ? "Saving..." : "Save book"}</button>
     </form>
   </>;

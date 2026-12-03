@@ -113,9 +113,19 @@ describe("timeline", () => {
 
   it("serves public event detail by event id", async () => {
     const id = await insertReading(ctx, { started_at: "2026-01-01T00:00:00.000Z", finished_at: "2026-01-02T00:00:00.000Z", rating: 4, review: "nice" });
+    await ctx.database.db.updateTable("reading").set({ format: "Audiobook" }).where("id", "=", id).execute();
     const res = await ctx.api.get(`/reading_events/${id}-finish`);
     expect(res.status).toBe(200);
-    expect(res.body.reading_event).toMatchObject({ id: `${id}-finish`, type: "FINISH", rating: 4 });
+    expect(res.body.reading_event).toMatchObject({ id: `${id}-finish`, type: "FINISH", rating: 4, format: "Audiobook", review: "nice" });
+    expect(res.body.reading_event).not.toHaveProperty("user_id");
+    await ctx.database.db.updateTable("reading").set({ review: "updated review" }).where("id", "=", id).execute();
+    expect((await ctx.api.get(`/reading_events/${id}-finish`)).body.reading_event.review).toBe("updated review");
+    const start = await ctx.api.get(`/reading_events/${id}-start`);
+    expect(start.body.reading_event).not.toHaveProperty("review");
+    const unfinishedId = await insertReading(ctx, { started_at: "2026-01-03T00:00:00.000Z", review: "not yet public" });
+    expect((await ctx.api.get(`/reading_events/${unfinishedId}-start`)).body.reading_event).not.toHaveProperty("review");
+    const noReviewId = await insertReading(ctx, { started_at: "2026-01-03T00:00:00.000Z", finished_at: "2026-01-04T00:00:00.000Z" });
+    expect((await ctx.api.get(`/reading_events/${noReviewId}-finish`)).body.reading_event.review).toBeNull();
     for (const id of ["999", "abc"]) {
       const missing = await ctx.api.get(`/reading_events/${id}`);
       expect(missing.status).toBe(404);

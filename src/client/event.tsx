@@ -1,5 +1,5 @@
 import { useId, type MouseEventHandler } from "react";
-import type { ReadingEvent } from "./api.ts";
+import type { ReadingEvent, ReadingEventDetail } from "./api.ts";
 import { eyebrow } from "./classNames.ts";
 import type { ReadingConnection } from "./timeline.ts";
 
@@ -48,7 +48,7 @@ export function EventLabel({ event, x, y, width, height, onClick }: {
 
 const term = "text-highlight-light text-[10px] tracking-widest";
 
-export function EventDetails({ event }: { event: ReadingEvent }) {
+export function EventDetails({ event }: { event: ReadingEventDetail }) {
   return <article className="panel p-6 sm:p-14">
     <p className={eyebrow}>{event.type === "START" ? "STARTED" : "FINISHED"} / {event.date.slice(0, 10)}</p>
     <h1 className="mt-2 text-[clamp(42px,6vw,80px)] leading-tight font-bold tracking-tighter wrap-anywhere">{event.title}</h1>
@@ -56,5 +56,9 @@ export function EventDetails({ event }: { event: ReadingEvent }) {
     <dl className="mt-10 flex flex-wrap gap-14">
       {event.format && <div><dt className={term}>FORMAT</dt><dd className="mt-2.5">{event.format}</dd></div>}
       {event.rating !== null && <div><dt className={term}>RATING</dt><dd className="mt-2.5">{event.rating} / 5</dd></div>}</dl>
+    {event.type === "FINISH" && event.review && <section className="mt-10">
+      <h2 className={term}>REVIEW</h2>
+      <p className="mt-2.5 whitespace-pre-wrap wrap-anywhere">{event.review}</p>
+    </section>}
   </article>;
 }

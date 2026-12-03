@@ -6,6 +6,13 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Finished-book details (2026-12-02):** Public FINISH details now expose
+  and display reviews alongside format; START details and paginated snapshots
+  omit reviews. Focused server and component regressions passed, and Chromium
+  verified synthetic review and format content at 320px and 1100px.
+  `env -u TEST_DATABASE_URL npm run check` passed with 71 server tests, 33
+  client tests, three PostgreSQL-only skips, typechecks, lint and builds.
+  Confirm club approval before publishing reviews.
 - **Production support tables (2026-12-02):** With user and owner approval,
   applied `001_bookfall_support` to the shared database. Verified the migration
   record, generated reading IDs, and runtime access to the reading and new

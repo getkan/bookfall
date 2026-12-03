@@ -10,6 +10,8 @@ export interface ReadingEvent {
   format: string | null;
 }
 
+export type ReadingEventDetail = ReadingEvent & { review?: string | null };
+
 export interface TimelinePage {
   revision: string;
   bounds: { first_date: string | null; last_date: string | null };

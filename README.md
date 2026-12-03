@@ -253,9 +253,10 @@ including dense dates. Empty spans still advance until next_cursor is null.
 
 Each `reading` yields `<id>-start` and, when finished, `<id>-finish`. Both
 share a stable layout rank. `GET /reading_events/:id` returns `reading_event`.
-Neither public endpoint nor the snapshot cache includes the Discord owner or
-free-text review. Ratings and format appear on finish events. Discord-linked
-authorization to view the timeline is planned, not implemented.
+The public FINISH detail includes the optional review, rating and format.
+START details and paginated snapshots omit reviews; neither public endpoint
+includes the Discord owner. Discord-linked authorization to view the timeline
+is planned, not implemented.
 
 Fresh requests see bot and admin changes without an import or sync command.
 Signed pagination cursors pin an immutable snapshot for up to 24 hours;

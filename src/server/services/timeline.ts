@@ -1,9 +1,9 @@
 import { createHash, randomUUID } from "node:crypto";
-import { sql } from "kysely";
+import { sql, type Selectable } from "kysely";
 import { DbCache } from "../cache.js";
 import type { Executor } from "../db/index.js";
 import { ApiError } from "../errors.js";
-import { toDate } from "../db/schema.js";
+import { toDate, type ReadingTable } from "../db/schema.js";
 import { sign, verify } from "../signing.js";
 import { validReadingId } from "../readings.js";
 
@@ -39,27 +39,36 @@ function formatDate(value: Date | string): string {
   return iso.endsWith(".000Z") ? `${iso.slice(0, 19)}Z` : `${iso.slice(0, 23)}000Z`;
 }
 
-async function loadReadingEvents(db: Executor, id?: string): Promise<ReadingEvent[]> {
-  let query = db
-    .selectFrom("reading")
-    .select([sql<string>`cast(id as text)`.as("reading_id"), "title", "author", "rating", "format", "started_at", "finished_at"]);
-  if (id !== undefined) query = query.where("id", "=", id);
-  const rows = await query.execute();
-  return rows.flatMap(row => {
-    const shared = { reading_id: row.reading_id, title: row.title, author: row.author,
-      start_rank: Number((BigInt(row.reading_id) - 1n) % 12n) + 1 };
-    const events: ReadingEvent[] = [{ ...shared, id: `${row.reading_id}-start`, type: "START",
-      date: formatDate(row.started_at), rating: null, format: null }];
-    if (row.finished_at) events.push({ ...shared, id: `${row.reading_id}-finish`, type: "FINISH",
-      date: formatDate(row.finished_at), rating: row.rating, format: row.format });
-    return events;
-  });
+const readingFields = [
+  sql<string>`cast(id as text)`.as("reading_id"), "title", "author", "rating", "format", "started_at", "finished_at",
+] as const;
+
+type EventReading = Pick<Selectable<ReadingTable>, "title" | "author" | "rating" | "format" | "started_at" | "finished_at"> & {
+  reading_id: string;
+};
+
+function projectReadingEvents(row: EventReading): ReadingEvent[] {
+  const shared = { reading_id: row.reading_id, title: row.title, author: row.author,
+    start_rank: Number((BigInt(row.reading_id) - 1n) % 12n) + 1 };
+  const events: ReadingEvent[] = [{ ...shared, id: `${row.reading_id}-start`, type: "START",
+    date: formatDate(row.started_at), rating: null, format: null }];
+  if (row.finished_at) events.push({ ...shared, id: `${row.reading_id}-finish`, type: "FINISH",
+    date: formatDate(row.finished_at), rating: row.rating, format: row.format });
+  return events;
+}
+
+async function loadReadingEvents(db: Executor): Promise<ReadingEvent[]> {
+  const rows = await db.selectFrom("reading").select(readingFields).execute();
+  return rows.flatMap(projectReadingEvents);
 }
 
 export async function getReadingEvent(db: Executor, eventId: string) {
   const id = /^(\d+)-(?:start|finish)$/.exec(eventId)?.[1];
   if (!id || !validReadingId(id)) return undefined;
-  return (await loadReadingEvents(db, id)).find(event => event.id === eventId);
+  const row = await db.selectFrom("reading").select([...readingFields, "review"]).where("id", "=", id).executeTakeFirst();
+  if (!row) return undefined;
+  const event = projectReadingEvents(row).find(item => item.id === eventId);
+  return event?.type === "FINISH" ? { ...event, review: row.review } : event;
 }
 
 export async function readRevision(cache: DbCache, revision: string): Promise<Snapshot | undefined> {

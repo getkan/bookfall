@@ -26,10 +26,11 @@ does not connect to the bot's live database or emulate Vercel.
   are `<reading_id>-start` and `<reading_id>-finish`, and both events keep the
   same deterministic layout rank. New requests observe the current data; signed
   continuations retain their sanitized snapshots for up to 24 hours.
-- Neither public API nor snapshot exposes Discord owner IDs or review text.
-  Authenticated admins can manage reviews. A future requirement is to limit
-  timeline access to authorized, Discord-linked accounts. No Discord login
-  or member gate is part of this release.
+- Public FINISH details include the optional review, rating and format.
+  START details and paginated snapshots omit reviews; no public event exposes
+  Discord owner IDs. Authenticated admins can manage reviews. A future
+  requirement is to limit timeline access to authorized, Discord-linked
+  accounts. No Discord login or member gate is part of this release.
 - `npm run dev:setup` prepares and seeds local SQLite. The explicit
   `npm run db:seed:compose` seeds only the verified local Podman Compose
   PostgreSQL container, preserves existing matches and fails atomically on
@@ -844,9 +845,9 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   It must not use the event ID as a Book ID.
 - START labels are non-interactive; FINISHED labels link to event details.
   Public views use event identity, book identity, type, date, rank, reader,
-  title, author and optional rating. Finished details display review text when
-  present. The existing public API returns completed-book reviews even on
-  their START events; unfinished-book reviews remain hidden.
+  title, author and optional rating. Finished details display review text and
+  format when present. The current public detail API omits reviews from START
+  events, including for completed books.
   `GET /books/:id` remains admin-only.
 - Direct navigation uses the public `GET /book-event/:id` endpoint.
 
@@ -938,7 +939,7 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   offer login at `/admin` for unauthenticated direct visits.
 - Edit title, author, reader placeholder (`user_id`), start and finish dates,
   rating and review. Only admins may edit rating and review; the current
-  public event API also returns reviews for completed books.
+  public FINISH detail API also returns reviews for completed books.
 - On edit, omit untouched rating and review fields from PATCH, including when
   the API does not expose their stored values. Send `null` for a field the admin
   explicitly clears.

@@ -46,4 +46,14 @@ describe("timeline records", () => {
     expect(html).toContain("Audiobook");
     expect(html).not.toMatch(/READER|REVIEW|by /);
   });
+
+  it("shows a finished review and format, but not a review for a start event", () => {
+    const review = "A thoughtful read.\nAnother line.";
+    const finished = renderToStaticMarkup(<EventDetails event={{ ...event, review }} />);
+    expect(finished).toContain("REVIEW");
+    expect(finished).toContain(review);
+    expect(finished).toContain("Audiobook");
+    const started = renderToStaticMarkup(<EventDetails event={{ ...event, type: "START", review }} />);
+    expect(started).not.toContain(review);
+  });
 });

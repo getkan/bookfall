@@ -14,7 +14,7 @@ describe("canonical reading CRUD", () => {
     expect(result.status).toBe(201);
     const row = result.body.reading;
     expect(row).toMatchObject({ id: expect.any(String), version: expect.any(String), author: null, format: "Paper" });
-    await ctx.database.db.updateTable("reading").set({ finished_at: "2026-01-02T12:00:00Z", review: "private" }).where("id", "=", row.id).execute();
+    await ctx.database.db.updateTable("reading").set({ finished_at: "2026-01-02T12:00:00Z", review: "finished review" }).where("id", "=", row.id).execute();
     const stale = await ctx.api.patch(`/readings/${row.id}`).set(bearer(ctx.token)).set("If-Match", `"${row.version}"`).send({ reading: { title: "Late edit" } });
     expect(stale.status).toBe(409);
     const timeline = await ctx.api.get("/reading_events").expect(200);
@@ -23,7 +23,7 @@ describe("canonical reading CRUD", () => {
       expect(event).not.toHaveProperty("user_id");
       expect(event).not.toHaveProperty("review");
       const detail = await ctx.api.get(`/reading_events/${event.id}`).expect(200);
-      expect(detail.body.reading_event).toEqual(event);
+      expect(detail.body.reading_event).toEqual(event.type === "FINISH" ? { ...event, review: "finished review" } : event);
     }
     expect(JSON.stringify(timeline.body)).not.toContain(owner);
   });

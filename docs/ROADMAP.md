@@ -269,6 +269,8 @@ visual design adapted from the selected reference project.
 
 The 2026-12-02 alignment change replaces horizontal collision spill with
 same-column stacking; book-specific connector rules are unchanged.
+The user also requested public reviews and formats on finished-book details;
+review text remains excluded from start details and timeline snapshots.
 
 The user subsequently requested implementation and consolidation into the
 root package. The current root `npm run check` passes. Firefox checks cover the

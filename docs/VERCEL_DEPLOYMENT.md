@@ -101,9 +101,10 @@ authorized connection strings through a secure secret-sharing channel and
 you can enter them in project settings. Do not paste credentials into Git,
 issues, screenshots, chat, or a browser-exposed variable.
 
-The public list and detail APIs omit Discord user IDs and reviews. The
-timeline is **not** membership-gated yet. Confirm that the club approves
-publishing titles, dates, authors, ratings and formats before exposing it.
+The public event list omits Discord user IDs and reviews. FINISH details also
+omit Discord user IDs but include reviews, ratings and formats when present.
+The timeline is **not** membership-gated yet. Confirm that the club approves
+publishing reviews as well as titles, dates, authors, ratings and formats.
 If membership is required before launch, wait for the Discord-linked access feature.
 
 ## 3. Prepare the repository for Vercel
@@ -321,8 +322,9 @@ Verify sample reviews, same-day completions, short-reading dotted connections,
 and add/edit/delete with the desktop and mobile layouts against local data.
 Use synthetic records: start without an author, finish the same row, then
 edit and delete it through the admin UI. Verify fresh timeline and detail
-requests reflect each change, stale edits are refused, and public JSON and
-HTML omit Discord owners and reviews.
+requests reflect each change and stale edits are refused. Verify that public
+JSON and HTML omit Discord owners, FINISH details show the review and format,
+and START details and paginated event lists omit reviews.
 
 The local database rebuild and its retained account apply only to that
 development machine. Do not copy its SQLite file or local admin credentials to
@@ -406,6 +408,7 @@ database and secret compatibility before promoting one.
 - [ ] Configure one Bookfall project without database credentials in Preview.
 - [ ] Keep sample seeds local and rehearse bot updates and admin CRUD with synthetic records.
 - [x] Obtain owner approval for the support-table migration and public timeline fields.
+- [ ] Confirm club approval to publish finished-book reviews.
 - [x] Apply and verify the support-table migration.
 - [x] Provision the initial admin and verify its credentials through the runtime role.
 - [ ] Verify the hosted public API.

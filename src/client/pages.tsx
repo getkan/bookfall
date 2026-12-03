@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ApiError, request, type ReadingEvent, type TimelinePage } from "./api.ts";
+import { ApiError, request, type ReadingEvent, type ReadingEventDetail, type TimelinePage } from "./api.ts";
 import { addDays, calendarBoundary, geometry, initialTimelinePages, LABEL_GAP, layoutDay, readingConnections, timelineDays, utcMonthStart, type EventAnchor, type ReadingConnection } from "./timeline.ts";
 import { content } from "./classNames.ts";
 import { link } from "./main.tsx";
@@ -229,11 +229,11 @@ export function Timeline() {
 }
 
 export function EventDetail({ id }: { id: string }) {
-  const [event, setEvent] = useState<ReadingEvent | null>(null);
+  const [event, setEvent] = useState<ReadingEventDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    request<{ reading_event: ReadingEvent }>(`/reading_events/${encodeURIComponent(id)}`, { signal: controller.signal })
+    request<{ reading_event: ReadingEventDetail }>(`/reading_events/${encodeURIComponent(id)}`, { signal: controller.signal })
       .then((data) => setEvent(data.reading_event))
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Could not load this record."); });
     return () => controller.abort();
