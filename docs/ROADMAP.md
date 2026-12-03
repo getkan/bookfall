@@ -286,6 +286,8 @@ same-column stacking; book-specific connector rules are unchanged.
 The user also requested public reviews and formats on finished-book details;
 review text remains excluded from start details and timeline snapshots.
 All non-landing pages share the timeline's Bookfall wordmark and icon header.
+Initial gaps to distant readings load in 30-day batches. Virtualizing
+off-screen rows remains future work for long scrolling sessions.
 
 The user subsequently requested implementation and consolidation into the
 root package. The current root `npm run check` passes. Firefox checks cover the

@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ApiError, request, type ReadingEvent, type ReadingEventDetail, type TimelinePage } from "./api.ts";
-import { addDays, calendarBoundary, geometry, initialTimelinePages, LABEL_GAP, layoutDay, readingConnections, timelineDays, utcMonthStart, type EventAnchor, type ReadingConnection } from "./timeline.ts";
+import { addDays, calendarBoundary, extendInitialGap, geometry, initialTimelinePages, LABEL_GAP, layoutDay, readingConnections, timelineDays, utcMonthStart, type EventAnchor, type ReadingConnection } from "./timeline.ts";
 import { content } from "./classNames.ts";
 import { link } from "./main.tsx";
 import { EventDetails, EventLabel, ReadingLines } from "./event.tsx";
@@ -34,17 +34,22 @@ export function Timeline() {
   const pagesRef = useRef<TimelinePage[]>([]);
   const olderCursor = useRef<string | null>(null);
   const newerCursor = useRef<string | null>(null);
+  const pendingOlder = useRef<TimelinePage | null>(null);
+  const pendingNewer = useRef<TimelinePage | null>(null);
 
   const load = useCallback(async (direction: LoadDirection) => {
     if (busy.current && direction !== "initial") return;
     const cursor = direction === "older" ? olderCursor.current : newerCursor.current;
+    const pending = direction === "older" ? pendingOlder.current : pendingNewer.current;
     const targetMonth = utcMonthStart(new Date());
-    if (direction !== "initial" && !cursor) return;
+    if (direction !== "initial" && !cursor && !pending) return;
     if (direction === "initial") {
       generation.current += 1;
       pagesRef.current = [];
       olderCursor.current = null;
       newerCursor.current = null;
+      pendingOlder.current = null;
+      pendingNewer.current = null;
       setMonthStart(targetMonth);
       initialPosition.current = false;
       scrollAnchor.current = null;
@@ -71,29 +76,44 @@ export function Timeline() {
         }
         olderCursor.current = older.span ? older.next_cursor : null;
         newerCursor.current = newer.span ? newer.next_cursor : null;
-        setHasOlder(Boolean(olderCursor.current));
-        setHasNewer(Boolean(newerCursor.current));
-        pagesRef.current = initialTimelinePages(older, newer, targetMonth);
+        const initial = initialTimelinePages(older, newer, targetMonth);
+        pagesRef.current = initial.pages;
+        pendingOlder.current = initial.pendingOlder;
+        pendingNewer.current = initial.pendingNewer;
+        setHasOlder(Boolean(pendingOlder.current || olderCursor.current));
+        setHasNewer(Boolean(pendingNewer.current || newerCursor.current));
         initialPosition.current = true;
       } else {
-        if (!cursor) throw new Error("Missing timeline continuation cursor");
-        const query = new URLSearchParams({ cursor });
-        const page = await request<TimelinePage>(`/reading_events?${query}`);
-        if (currentGeneration !== generation.current) return;
-        if (page.revision !== pagesRef.current[0]?.revision) {
-          throw new ApiError("The timeline changed. Restart to see a consistent history.", 410, "revision_expired");
+        let page: TimelinePage | null = null;
+        if (!pending) {
+          if (!cursor) throw new Error("Missing timeline continuation cursor");
+          const query = new URLSearchParams({ cursor });
+          page = await request<TimelinePage>(`/reading_events?${query}`);
+          if (currentGeneration !== generation.current) return;
+          if (page.revision !== pagesRef.current[0]?.revision) {
+            throw new ApiError("The timeline changed. Restart to see a consistent history.", 410, "revision_expired");
+          }
         }
-        if (direction === "older") {
-          olderCursor.current = page.next_cursor;
-          setHasOlder(Boolean(page.next_cursor));
-          pagesRef.current = [page, ...pagesRef.current];
-        } else {
+        if (direction === "newer") {
           const element = container.current?.querySelector("[data-timeline-day]");
           if (element) scrollAnchor.current = { element, top: element.getBoundingClientRect().top };
-          newerCursor.current = page.next_cursor;
-          setHasNewer(Boolean(page.next_cursor));
-          pagesRef.current = [...pagesRef.current, page];
         }
+        if (pending) {
+          const result = extendInitialGap(pagesRef.current, pending, direction);
+          pagesRef.current = result.pages;
+          if (direction === "older") pendingOlder.current = result.pending;
+          else pendingNewer.current = result.pending;
+        } else if (page) {
+          if (direction === "older") {
+            olderCursor.current = page.next_cursor;
+            pagesRef.current = [page, ...pagesRef.current];
+          } else {
+            newerCursor.current = page.next_cursor;
+            pagesRef.current = [...pagesRef.current, page];
+          }
+        }
+        setHasOlder(Boolean(pendingOlder.current || olderCursor.current));
+        setHasNewer(Boolean(pendingNewer.current || newerCursor.current));
       }
       setPages(pagesRef.current);
     } catch (reason) {
@@ -102,6 +122,8 @@ export function Timeline() {
         pagesRef.current = [];
         olderCursor.current = null;
         newerCursor.current = null;
+        pendingOlder.current = null;
+        pendingNewer.current = null;
         setPages([]);
         setExpired(true);
         setHasOlder(false);

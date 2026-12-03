@@ -6,6 +6,16 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Initial timeline gaps (2026-12-02):** Empty gaps to distant initial
+  event pages now load in 30-day batches. Focused tests cover bounded initial
+  rendering and continuous dates in both directions. Chromium checked
+  incremental scrolling and cursor continuation at 320px and 1100px with
+  synthetic data. `env -u TEST_DATABASE_URL npm run check` passed with 71
+  server tests, 38 client tests and three PostgreSQL-only skips.
+- **Timeline row virtualization (TODO):** Explore removing off-screen day
+  rows during long scrolling sessions while preserving continuous dates,
+  scroll position, headings and reading connections. Initial empty gaps are
+  loaded in batches, but rows already visited remain mounted.
 - **Shared branding (2026-12-02):** Non-landing pages use the same Bookfall
   wordmark and icon header. Navigation regressions passed, and Chromium checked
   the timeline, finished detail, admin and not-found headers at 320px and

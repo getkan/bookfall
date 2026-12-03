@@ -7,6 +7,7 @@ const DESKTOP_MIN_WIDTH = 768;
 const COLUMN_GAP = 4;
 const COLUMN_COUNTS = [12, 8, 6, 4] as const;
 const MAX_TAIL_LENGTH = MOBILE_LABEL.height * 3;
+const EMPTY_GAP_BATCH_DAYS = 30;
 const monthFormatter = new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" });
 
 export function utcMonthStart(now: Date) {
@@ -17,16 +18,50 @@ export function addDays(day: string, count: number) {
   return new Date(Date.parse(`${day}T00:00:00Z`) + count * 86_400_000).toISOString().slice(0, 10);
 }
 
-export function initialTimelinePages(older: TimelinePage, newer: TimelinePage, monthStart: string): TimelinePage[] {
-  const pages: TimelinePage[] = [];
-  if (older.span) pages.push(older);
-  const gapStart = older.span ? addDays(older.span.through, 1) : monthStart;
-  const gapEnd = newer.span ? addDays(newer.span.from, -1) : monthStart;
-  if (gapStart <= gapEnd) {
-    pages.push({ revision: newer.revision, bounds: newer.bounds, span: { from: gapStart, through: gapEnd }, reading_events: [], next_cursor: null });
+export function extendInitialGap(pages: TimelinePage[], pending: TimelinePage, direction: "older" | "newer") {
+  const edge = direction === "older" ? pages[0]?.span : pages.at(-1)?.span;
+  const target = pending.span;
+  if (!edge || !target) throw new Error("Cannot extend an initial gap without date spans");
+  const gapStart = direction === "older" ? addDays(target.through, 1) : addDays(edge.through, 1);
+  const gapEnd = direction === "older" ? addDays(edge.from, -1) : addDays(target.from, -1);
+  const batchStart = addDays(gapEnd, 1 - EMPTY_GAP_BATCH_DAYS);
+  const batchEnd = addDays(gapStart, EMPTY_GAP_BATCH_DAYS - 1);
+  const from = direction === "older" && gapStart <= gapEnd
+    ? gapStart > batchStart ? gapStart : batchStart
+    : gapStart;
+  const through = direction === "newer" && gapStart <= gapEnd
+    ? gapEnd < batchEnd ? gapEnd : batchEnd
+    : gapEnd;
+  const gap: TimelinePage[] = from <= through
+    ? [{ revision: pending.revision, bounds: pending.bounds, span: { from, through }, reading_events: [], next_cursor: null }]
+    : [];
+  const reachesTarget = direction === "older" ? from <= gapStart : through >= gapEnd;
+  const additions = reachesTarget ? direction === "older" ? [pending, ...gap] : [...gap, pending] : gap;
+  return {
+    pages: direction === "older" ? [...additions, ...pages] : [...pages, ...additions],
+    pending: reachesTarget ? null : pending,
+  };
+}
+
+export function initialTimelinePages(older: TimelinePage, newer: TimelinePage, monthStart: string) {
+  const includesMonth = older.span && older.span.through >= monthStart;
+  let pages: TimelinePage[] = includesMonth ? [older] : [{
+    revision: newer.revision, bounds: newer.bounds, span: { from: monthStart, through: monthStart },
+    reading_events: [], next_cursor: null,
+  }];
+  let pendingOlder = includesMonth ? null : older.span ? older : null;
+  let pendingNewer = newer.span ? newer : null;
+  if (pendingOlder) {
+    const result = extendInitialGap(pages, pendingOlder, "older");
+    pages = result.pages;
+    pendingOlder = result.pending;
   }
-  if (newer.span) pages.push(newer);
-  return pages;
+  if (pendingNewer) {
+    const result = extendInitialGap(pages, pendingNewer, "newer");
+    pages = result.pages;
+    pendingNewer = result.pending;
+  }
+  return { pages, pendingOlder, pendingNewer };
 }
 
 export function calendarBoundary(day: string, firstDay: string | undefined) {

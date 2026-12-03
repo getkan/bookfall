@@ -946,6 +946,9 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   Older spans appear below newer spans; continue through empty spans until
   terminal pagination. Initial requests on either side of the current UTC
   month must have the same revision.
+- When the initial event pages are distant from the current month, expose the
+  intervening empty days in batches of at most 30 per direction. Keep the
+  event pages and their continuation cursors until the gap reaches them.
 - Use backend bounds to represent the timeline's date extent, including
   empty spans. Exact scroll sizing for not-yet-loaded dates must account
   for unknown collision-expanded heights; resolve estimation/anchoring design

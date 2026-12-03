@@ -1,6 +1,6 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
-import { calendarBoundary, geometry, initialTimelinePages, layoutDay, readingConnections, timelineDays, utcMonthStart } from "../../src/client/timeline.ts";
+import { addDays, calendarBoundary, extendInitialGap, geometry, initialTimelinePages, layoutDay, readingConnections, timelineDays, utcMonthStart } from "../../src/client/timeline.ts";
 import type { ReadingEvent, TimelinePage } from "../../src/client/api.ts";
 
 const event = (id: number, rank: number, type: ReadingEvent["type"] = "START"): ReadingEvent => ({
@@ -59,15 +59,83 @@ test("starts in the UTC month and fills empty dates around the initial pages", (
     span: from && through ? { from, through } : null, reading_events: [], next_cursor: null,
   });
   const spans = (older: TimelinePage, newer: TimelinePage, month: string) =>
-    initialTimelinePages(older, newer, month).map((item) => item.span);
-  assert.deepEqual(spans(page("2026-11-01", "2026-11-30"), page("2026-12-01", "2026-12-02"), "2026-12-01"),
-    [{ from: "2026-11-01", through: "2026-11-30" }, { from: "2026-12-01", through: "2026-12-02" }]);
+    initialTimelinePages(older, newer, month).pages.map((item) => item.span);
+  assert.deepEqual(spans(page("2026-11-03", "2026-12-02"), page("2027-01-01", "2027-01-30"), "2026-12-01"),
+    [{ from: "2026-11-03", through: "2026-12-02" }, { from: "2026-12-03", through: "2026-12-31" },
+      { from: "2027-01-01", through: "2027-01-30" }]);
   assert.deepEqual(spans(page("2026-11-03", "2026-12-02"), page(null, null), "2027-02-01"),
-    [{ from: "2026-11-03", through: "2026-12-02" }, { from: "2026-12-03", through: "2027-02-01" }]);
+    [{ from: "2027-01-02", through: "2027-01-31" }, { from: "2027-02-01", through: "2027-02-01" }]);
   assert.deepEqual(spans(page(null, null), page("2026-01-15", "2026-02-13"), "2026-01-01"),
-    [{ from: "2026-01-01", through: "2026-01-14" }, { from: "2026-01-15", through: "2026-02-13" }]);
+    [{ from: "2026-01-01", through: "2026-01-01" }, { from: "2026-01-02", through: "2026-01-14" },
+      { from: "2026-01-15", through: "2026-02-13" }]);
   assert.deepEqual(spans(page(null, null), page(null, null), "2026-12-01"),
     [{ from: "2026-12-01", through: "2026-12-01" }]);
+});
+
+test("bounds the initial empty gap for distant readings", () => {
+  const older: TimelinePage = {
+    revision: "r", bounds: { first_date: "1990-01-01", last_date: "1990-01-01" },
+    span: { from: "1990-01-01", through: "1990-01-01" }, reading_events: [], next_cursor: null,
+  };
+  const newer: TimelinePage = { ...older, span: null };
+  const { pages, pendingOlder } = initialTimelinePages(older, newer, "2026-12-01");
+  assert.equal(timelineDays(pages).length, 31, "initial load includes only 30 empty days and the current month anchor");
+  assert.equal(pendingOlder, older);
+});
+
+test("attaches a distant page when the remaining gap fits in one batch", () => {
+  const month = "2026-12-01";
+  const page = (date: string): TimelinePage => ({
+    revision: "r", bounds: { first_date: date, last_date: date },
+    span: { from: date, through: date }, reading_events: [], next_cursor: null,
+  });
+  const noNewer = { ...page(month), span: null };
+  const exact = page(addDays(month, -31));
+  const over = page(addDays(month, -32));
+  assert.equal(initialTimelinePages(exact, noNewer, month).pendingOlder, null);
+  const initial = initialTimelinePages(over, noNewer, month);
+  assert.equal(initial.pendingOlder, over);
+  const result = extendInitialGap(initial.pages, over, "older");
+  assert.equal(result.pending, null);
+  assert.equal(timelineDays(result.pages).length, 33);
+});
+
+test("extends distant initial gaps in both directions without losing dates or event pages", () => {
+  const month = "2026-12-01";
+  const old = addDays(month, -100);
+  const future = addDays(month, 100);
+  const page = (date: string, id: number): TimelinePage => ({
+    revision: "r", bounds: { first_date: old, last_date: future },
+    span: { from: date, through: date },
+    reading_events: [{ ...event(id, 1), date: `${date}T00:00:00Z` }],
+    next_cursor: `${id}-cursor`,
+  });
+  const older = page(old, 1);
+  const newer = page(future, 2);
+  const initial = initialTimelinePages(older, newer, month);
+  let pages = initial.pages;
+  assert.equal(timelineDays(pages).length, 61);
+  assert.equal(initial.pendingOlder, older);
+  assert.equal(initial.pendingNewer, newer);
+
+  for (const [direction, initialPending] of [["older", initial.pendingOlder], ["newer", initial.pendingNewer]] as const) {
+    let pending: TimelinePage | null = initialPending;
+    while (pending) {
+      const previous = timelineDays(pages).length;
+      const result = extendInitialGap(pages, pending, direction);
+      pages = result.pages;
+      pending = result.pending;
+      assert.ok(timelineDays(pages).length - previous <= 31);
+    }
+  }
+  const dates = timelineDays(pages);
+  assert.equal(dates.length, 201);
+  assert.equal(dates[0], future);
+  assert.equal(dates.at(-1), old);
+  for (let i = 1; i < dates.length; i++) assert.equal(dates[i], addDays(dates[i - 1], -1));
+  assert.deepEqual(pages.flatMap((item) => item.reading_events.map((record) => record.id)), ["1", "2"]);
+  assert.equal(pages[0].next_cursor, "1-cursor");
+  assert.equal(pages.at(-1)?.next_cursor, "2-cursor");
 });
 
 test("orders dates newest first across page and year boundaries", () => {
