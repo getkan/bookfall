@@ -29,11 +29,12 @@ historical evidence. The table is not an independent source of approval.
 The next major feature covers account creation and sign-in, preferably using
 Discord OAuth for users with a matching reading; an authenticated timeline
 and sign-out with 30-minute inactivity and 8-hour maximum session limits;
-reader names on START and FINISH
-cards with editable Bookfall display names and a Discord username fallback;
-a page for users to edit their information; and viewing, editing and deleting
-one's own current and finished books. The separate admin login will support
-user management. Existing users retain access after deleting their last book.
+reader names on START and FINISH cards with editable Bookfall display names
+and a Discord username fallback; user-selected card and text colors, with
+outlined START and filled FINISHED cards; a page for users to edit their
+information; and viewing, editing and deleting one's own current and finished
+books. The separate admin login will support user management. Existing users
+retain access after deleting their last book.
 See the [future requirements](SPEC.md#future-discord-integration) and
 [open tasks](TASKS.md#future-discord-integration). This is documentation only:
 design decisions and implementation remain open.

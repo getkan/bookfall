@@ -133,7 +133,11 @@ topics, not authorization to begin implementation:
 - Design editable Bookfall display names and the Discord username fallback
   for START and FINISH cards, including existing readings with unresolved
   owners and readers who have not signed in.
-- Design the profile page for editing the Bookfall display name.
+- Design the profile page for editing the Bookfall display name and selecting
+  card background and text colors. Apply the same user color to outlined
+  START and filled FINISHED cards; retain readable status labels.
+- Decide default colors, contrast validation and status legend changes for
+  the user-selected card colors.
 - Design the personal current/finished books view and server-enforced
   ownership for the requested fields and shared-record deletion.
 - Design admin user management, including user removal, its effect on

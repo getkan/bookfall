@@ -56,8 +56,12 @@ contract above remain in effect until this feature is implemented.
 - Show user names on both START and FINISH timeline cards. Let users set or
   change their Bookfall display name; use their Discord username when no
   Bookfall display name is set, including for readers who have not signed in.
-- Provide a page where users can edit their own information, including their
-  Bookfall display name; no other editable profile fields are requested now.
+- Provide a page where users can edit their Bookfall display name and choose
+  their timeline card background color and text color.
+- Use the user's chosen card color for both START and FINISHED cards: START
+  is outlined with an unfilled background, while FINISHED is filled with that
+  color, as in the supplied reference. Use the chosen text color for card
+  text and retain the START and FINISHED labels.
 - Let users view their current and finished books and edit or delete their own
   books. Editable fields are title, author, review, start date and end date.
   Deleting a book deletes its shared bot reading record. Enforce ownership
@@ -79,7 +83,9 @@ For session design, see the
 Before implementation, decide what removing a user does to their readings and
 whether it prevents future sign-in. Design Discord username resolution for
 readers who have not signed in, account linking and unavailable-name handling.
-Preserve existing data privacy and concurrency protections.
+Decide default colors for users without preferences, validate readable
+contrast on outlined and filled cards, and update the status legend to match
+the new design. Preserve existing data privacy and concurrency protections.
 
 ## Deployment specification
 
