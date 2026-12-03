@@ -38,40 +38,40 @@ describe("login", () => {
 
 describe("bearer authorization", () => {
   it.each([[undefined], ["Bearer"], ["Bearer nonsense"], ["Basic abc"]])("rejects header %s", async (header) => {
-    const req = ctx.api.get("/books");
+    const req = ctx.api.get("/readings");
     const res = header ? await req.set("Authorization", header) : await req;
     expect(res.status).toBe(401);
   });
 
   it("rejects tampered and expired tokens", async () => {
     const tampered = `${ctx.token.slice(0, -2)}xx`;
-    expect((await ctx.api.get("/books").set(bearer(tampered))).status).toBe(401);
+    expect((await ctx.api.get("/readings").set(bearer(tampered))).status).toBe(401);
 
-    const admin = await ctx.database.db.selectFrom("users").selectAll().where("username", "=", "admin").executeTakeFirstOrThrow();
+    const admin = await ctx.database.db.selectFrom("bookfall_users").selectAll().where("username", "=", "admin").executeTakeFirstOrThrow();
     const old = generateToken(ctx.config.secretKeyBase, { ...admin, is_admin: true }, Date.now() - 13 * 3600_000);
-    expect((await ctx.api.get("/books").set(bearer(old))).status).toBe(401);
+    expect((await ctx.api.get("/readings").set(bearer(old))).status).toBe(401);
   });
 
   it("revokes tokens on password change and checks the current role", async () => {
     const { hashPassword } = await import("../../src/server/auth.js");
-    await ctx.database.db.updateTable("users").set({ is_admin: flag(ctx.database, false) }).where("username", "=", "admin").execute();
-    const demoted = await ctx.api.get("/books").set(bearer(ctx.token));
+    await ctx.database.db.updateTable("bookfall_users").set({ is_admin: flag(ctx.database, false) }).where("username", "=", "admin").execute();
+    const demoted = await ctx.api.get("/readings").set(bearer(ctx.token));
     expect(demoted.status).toBe(403);
     expect(demoted.body.error.code).toBe("forbidden");
 
-    await ctx.database.db.updateTable("users").set({ is_admin: flag(ctx.database, true), password_digest: hashPassword("new-pass") }).where("username", "=", "admin").execute();
-    expect((await ctx.api.get("/books").set(bearer(ctx.token))).status).toBe(401);
+    await ctx.database.db.updateTable("bookfall_users").set({ is_admin: flag(ctx.database, true), password_digest: hashPassword("new-pass") }).where("username", "=", "admin").execute();
+    expect((await ctx.api.get("/readings").set(bearer(ctx.token))).status).toBe(401);
   });
 });
 
 describe("admin provisioning", () => {
   it("creates one admin, never overwrites, and rejects concurrent duplicates", async () => {
     const fresh = await createContext();
-    await fresh.database.db.deleteFrom("users").execute();
+    await fresh.database.db.deleteFrom("bookfall_users").execute();
     const env = { ADMIN_USERNAME: "boss", ADMIN_PASSWORD: "pw" };
     const results = await Promise.allSettled([provisionAdmin(fresh.database, env), provisionAdmin(fresh.database, env)]);
     expect(results.map((r) => r.status).sort()).toEqual(["fulfilled", "rejected"]);
-    const users = await fresh.database.db.selectFrom("users").selectAll().execute();
+    const users = await fresh.database.db.selectFrom("bookfall_users").selectAll().execute();
     expect(users).toHaveLength(1);
     expect(users[0]!.password_digest).not.toContain("pw");
   });

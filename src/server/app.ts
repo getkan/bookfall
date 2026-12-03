@@ -4,12 +4,12 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { authenticate, generateToken, userForToken, type AuthUser } from "./auth.js";
-import { attributesOf, findBook, permittedBookParams, serializeBook, validateBook, type BookAttributes } from "./books.js";
+import { changeReading, createReading, getReading, listReadings } from "./readings.js";
 import { DbCache } from "./cache.js";
 import type { Config } from "./config.js";
 import type { Database } from "./db/index.js";
 import { ApiError } from "./errors.js";
-import { loadEvents, publicEvent, timelinePage } from "./services/timeline.js";
+import { getReadingEvent, timelinePage } from "./services/timeline.js";
 
 const LOGIN_WINDOW_MS = 3 * 60 * 1000;
 const LOGIN_LIMIT = 10;
@@ -68,60 +68,30 @@ export function createApp(
     if (!user) throw new ApiError("unauthorized", "Valid bearer authentication is required", 401);
     if (!user.is_admin) throw new ApiError("forbidden", "Admin access is required", 403);
   });
-  app.use("/books", requireAdmin);
+  app.use("/readings", (_req, res, next) => { res.set("Cache-Control", "private, no-store"); next(); }, requireAdmin);
 
-  app.get("/books", wrap(async (_req, res) => {
-    const books = await db.selectFrom("books").selectAll().orderBy("id").execute();
-    res.json({ books: books.map(serializeBook) });
+  app.get("/readings", wrap(async (_req, res) => {
+    res.json({ readings: await listReadings(db) });
   }));
 
-  app.get("/books/:id", wrap(async (req, res) => {
-    res.json({ book: serializeBook(await findBook(db, String(req.params.id))) });
+  app.get("/readings/:id", wrap(async (req, res) => {
+    res.json({ reading: await getReading(db, String(req.params.id)) });
   }));
 
-  app.post("/books", wrap(async (req, res) => {
-    const empty: BookAttributes = { user_id: null, title: null, author: null, started_at: null, finished_at: null, rating: null, review: null };
-    const valid = validateBook(empty, permittedBookParams(req.body));
-    const now = new Date().toISOString();
-    const book = await db
-      .insertInto("books")
-      .values({ ...valid, created_at: now, updated_at: now })
-      .returningAll()
-      .executeTakeFirstOrThrow();
-    res.status(201).json({ book: serializeBook(book) });
+  app.post("/readings", wrap(async (req, res) => {
+    res.status(201).json({ reading: await createReading(db, req.body) });
   }));
 
-  app.patch("/books/:id", wrap(async (req, res) => {
-    const current = await findBook(db, String(req.params.id));
-    const valid = validateBook(attributesOf(current), permittedBookParams(req.body));
-    const updated = await db.transaction().execute(async (trx) => {
-      const book = await trx
-        .updateTable("books")
-        .set({ ...valid, updated_at: new Date().toISOString() })
-        .where("id", "=", current.id)
-        .returningAll()
-        .executeTakeFirstOrThrow();
-      await trx.updateTable("book_events").set({ date: valid.started_at }).where("book_id", "=", book.id).where("type", "=", "START").execute();
-      if (valid.finished_at) {
-        await trx.updateTable("book_events").set({ date: valid.finished_at }).where("book_id", "=", book.id).where("type", "=", "FINISH").execute();
-      } else {
-        await trx.deleteFrom("book_events").where("book_id", "=", book.id).where("type", "=", "FINISH").execute();
-      }
-      return book;
-    });
-    res.json({ book: serializeBook(updated) });
+  app.patch("/readings/:id", wrap(async (req, res) => {
+    res.json({ reading: await changeReading(database, String(req.params.id), req.get("If-Match"), { body: req.body }) });
   }));
 
-  app.delete("/books/:id", wrap(async (req, res) => {
-    const book = await findBook(db, String(req.params.id));
-    await db.transaction().execute(async (trx) => {
-      await trx.deleteFrom("book_events").where("book_id", "=", book.id).execute();
-      await trx.deleteFrom("books").where("id", "=", book.id).execute();
-    });
+  app.delete("/readings/:id", wrap(async (req, res) => {
+    await changeReading(database, String(req.params.id), req.get("If-Match"), { remove: true });
     res.status(204).end();
   }));
 
-  app.get("/book-events", wrap(async (req, res) => {
+  app.get("/reading_events", wrap(async (req, res) => {
     const raw = new URLSearchParams(req.url.split("?")[1] ?? "");
     for (const name of ["cursor", "before", "after"]) {
       if (raw.getAll(name).length > 1) {
@@ -132,17 +102,17 @@ export function createApp(
     res.json(await timelinePage(db, config.secretKeyBase, { cursor, before, after }));
   }));
 
-  app.get("/book-event/:id", wrap(async (req, res) => {
+  app.get("/reading_events/:id", wrap(async (req, res) => {
     const id = String(req.params.id);
-    const [event] = /^\d+$/.test(id) ? await loadEvents(db, Number(id)) : [];
-    if (!event) throw new ApiError("not_found", "Book event not found", 404);
-    res.json({ book_event: publicEvent(event) });
+    const event = await getReadingEvent(db, id);
+    if (!event) throw new ApiError("not_found", "Reading event not found", 404);
+    res.json({ reading_event: event });
   }));
 
   const indexFile = join(frontendDirectory, "index.html");
   if (existsSync(indexFile)) {
     app.use(express.static(frontendDirectory, { index: false }));
-    app.get(/^\/(?:|timeline(?:\/[^/]+)?|admin(?:\/book\/[^/]+)?)\/?$/, (_req, res) => {
+    app.get(/^\/(?:|timeline(?:\/[^/]+)?|admin(?:\/reading\/[^/]+)?)\/?$/, (_req, res) => {
       res.sendFile(indexFile);
     });
   }
@@ -153,11 +123,13 @@ export function createApp(
     void _next;
     if (error instanceof ApiError) {
       res.status(error.status).json({ error: { code: error.code, message: error.message } });
+    } else if (["23505", "SQLITE_CONSTRAINT_UNIQUE"].includes(String((error as { code?: string }).code)) && req.path.startsWith("/readings")) {
+      res.status(409).json({ error: { code: "duplicate_reading", message: "This reader already has this title open." } });
     } else if ((error as { type?: string }).type?.startsWith("entity.")) {
-      const message = req.path.startsWith("/books") ? "A book object with scalar attributes is required" : "Invalid request body";
+      const message = "Invalid request body";
       res.status(400).json({ error: { code: "invalid_parameters", message } });
     } else {
-      console.error(error);
+      console.error("Request failed", error instanceof Error ? error.name : "UnknownError");
       res.status(500).json({ error: { code: "internal_error", message: "Internal server error" } });
     }
   };

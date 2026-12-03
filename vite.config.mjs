@@ -6,7 +6,9 @@ export default defineConfig({
   build: { outDir: "dist/client" },
   server: {
     proxy: Object.fromEntries(
-      ["/login", "/books", "/book-events", "/book-event", "/up"].map((path) => [path, "http://localhost:3001"]),
+      ["/login", "/readings", "/reading_events", "/up"].map((path) => [
+        path, process.env.BOOKFALL_API_PROXY_TARGET || "http://localhost:3001",
+      ]),
     ),
   },
 });

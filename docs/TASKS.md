@@ -6,6 +6,70 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Vercel project (2026-12-02):** Created an empty `bookfall` project and
+  confirmed it appears in the authenticated Vercel account. The user connected
+  the GitHub repository with `main` as the production branch; no production
+  deployment or local CLI project link was found. Database access has not been
+  verified. The user set Node.js 22.x, matching the local validation environment.
+- **Timeline alignment (2026-12-02):** Same-column collisions now stack,
+  keeping each reading's START and FINISHED labels aligned. Focused timeline
+  tests cover collisions at each column count. Chromium verified a controlled
+  same-day collision against the local timeline before and after the change,
+  with no console errors. `env -u TEST_DATABASE_URL npm run check` passed:
+  typechecks, lint, 71 server tests, 32 client tests, and both builds; three
+  PostgreSQL-only server tests were skipped.
+- **Compose PostgreSQL seed (2026-12-03):** Added an explicit Podman-only
+  command that checks the local container identity and seeds through its Unix
+  socket, ignoring database URLs. Focused PostgreSQL tests covered refusal,
+  failure handling, escaping, idempotency, preservation and conflict rollback.
+  The PostgreSQL server suite passed 74 tests; `env -u TEST_DATABASE_URL npm
+  run check` passed with 71 server tests, three PostgreSQL-only skips, 31 client
+  tests, typechecks, lint and builds. The local Compose command created 20
+  readings and then zero on a second run; the public proxy returned 20 START
+  and 19 FINISH events without private fields. No production database was used.
+- **Compose suite (2026-12-02):** Added local PostgreSQL, API and Vite
+  configuration and shared the bot-shaped PostgreSQL test schema. The focused
+  Vite proxy test, Compose configuration, build, and startup passed. The host
+  PostgreSQL suite passed 65 tests against the Compose database;
+  `env -u TEST_DATABASE_URL npm run check` passed with 64 server tests and one
+  PostgreSQL-only skip, 31 client tests, lint, typechecks and builds. Chromium
+  rendered the empty timeline; admin provisioning, login, CRUD, stale-write
+  rejection, and timeline events passed through the Vite proxy using disposable
+  records, which were removed. The API restarted and reapplied migrations
+  idempotently; a host-created asset was served via the live mount. Vercel
+  behavior and production privileges remain unverified.
+- **PostgreSQL test environment (2026-12-02):** Created a loopback-only
+  PostgreSQL 17.12 container with a disposable database and private, gitignored
+  local credentials. Applied the bot checkout's schema and Bookfall migrations;
+  a second migration reported up to date. The first server suite found two
+  migration failures caused by other schemas' bookkeeping tables. A focused
+  regression failed before scoping PostgreSQL bookkeeping to `current_schema()`
+  and passed afterward. `npm run test:server -- --no-file-parallelism` passed
+  all 65 tests with both schemas present. `env -u TEST_DATABASE_URL npm run
+  check` passed on SQLite (64 server tests, one PostgreSQL-only test skipped,
+  30 client tests, typechecks, lint and builds). The local database role is not
+  a production permission rehearsal; Neon and Vercel remain unverified.
+- **Vercel packaging (2026-12-02):** Added a single API function and static
+  SPA routing configuration. The entry-point test first failed because the
+  function did not exist, then passed. `env -u TEST_DATABASE_URL npm run check`
+  passed: typechecks, lint, 64 server tests, 30 client tests and both builds.
+  An installed esbuild resolved the function's TypeScript imports. This does
+  not verify Vercel's builder, rewrites, PostgreSQL, or hosted proxy behavior.
+- **Local rebuild (2026-12-02):** Backed up and rebuilt the development SQLite
+  database, retaining its local account. Integrity checks passed; the running
+  API and Vite proxy served 20 START and 19 FINISH events across pagination.
+  This does not validate PostgreSQL or deployment.
+- **READING (2026-12-02):** Replaced the Bookfall catalog and stored event
+  projection with direct bot `reading` CRUD and derived `reading_events`.
+  Updated the admin editor, public API, local setup/seeds and deployment guide.
+  `env -u TEST_DATABASE_URL npm run check` passed: both typechecks, lint,
+  63 server tests on SQLite, 30 client tests and both builds. Coverage includes
+  bot completions during admin edits, stale deletes, private fields, BIGINT
+  identifiers and refusal to seed PostgreSQL. Against disposable local SQLite,
+  `dev:setup` created 20 then 0 rows; headless Firefox verified timeline
+  navigation, sign-in and admin add/edit/delete with no JavaScript errors.
+  Live PostgreSQL permissions, PostgreSQL runtime behavior and hosted routing
+  were not tested. No bot repository or production data was changed.
 - 2026-12-02: `npm install` completed with zero reported vulnerabilities.
 - `npm run check` passed: both typechecks, lint, 60 server tests, 5 client
   tests and both production builds. A fresh local SQLite database was migrated.
@@ -13,7 +77,7 @@ This document combines the deployment, backend and frontend records. Dated lifec
   headless rendered the homepage and admin sign-in; full interactive browser
   acceptance remains outstanding.
 - 2026-12-02: `npm run check` passed with 61 server and 7 client tests.
-  Staging fixtures cover 365 days with 16 completed books and one in progress;
+  Sample fixtures covered 365 days with 16 completed books and one in progress;
   the local sample records were refreshed and synced. Firefox verified that
   START does not navigate, FINISHED opens its review, and all 366 calendar
   rows load without horizontal overflow or console errors. Full browser
@@ -24,10 +88,10 @@ This document combines the deployment, backend and frontend records. Dated lifec
 ### Current scope and approval
 
 - Owning subproject: **DEPLOY**; [ROADMAP](ROADMAP.md#deployment-roadmap), [SPEC](SPEC.md#deployment-specification).
-- Lifecycle: Stage 1 deferred. **Blocked** until BACKEND and FRONTEND complete
-  their own four-stage lifecycles.
-- Session authorization: documentation restructuring and adoption of the
-  timeline layout only. No deployment implementation tasks selected.
+- Local Vercel packaging was selected; hosted acceptance remains blocked on
+  database access, proxy trust and the production checks in the guide.
+- Session authorization: implement the selected Vercel packaging locally.
+  No resource provisioning or deployment was authorized.
 - Backend work and historical database validation:
   [Backend TASKS](TASKS.md#backend-tasks).
 - Frontend work and historical scaffold validation:
@@ -38,11 +102,11 @@ This document combines the deployment, backend and frontend records. Dated lifec
 Refine these outcomes into high-level tasks during approved DEPLOY Stage 2;
 they are not an implementation queue or authorization:
 
-- Verify Vercel/Neon support, environment mapping, staging branch/aliases,
+- Verify Vercel/Neon support, production branch/domain, Preview isolation,
   and secrets delivery (DEPLOY-1, DEPLOY-2, DEPLOY-5).
-- Configure the Express API packaging, Vercel projects, and frontend API integration
+- Configure the Express API packaging, Vercel project, and frontend API integration
   (DEPLOY-1, DEPLOY-2).
-- Configure environment-specific migrations and staging seeds
+- Verify authorized support-table migrations alongside the bot's `reading` table
   (DEPLOY-3, DEPLOY-4).
 - Verify production login protection and child readiness findings (DEPLOY-6).
 - Document and test deployment, updates, verification, and rollback
@@ -55,10 +119,12 @@ Selected future checks, not executed in this documentation session:
 - From the repository root: `npm run build`, then boot `npm start` with `PORT`, a disposable
   Postgres `DATABASE_URL` and `SECRET_KEY_BASE`, and check `/up`; build any
   deployment image once its Dockerfile exists.
-- Run the migration workflow for staging and production after authorization;
-  check `db:migrate:status` and staging seed idempotence.
-- Run each child's complete local gate plus real-browser end-to-end checks
-  against matching environments. Inspect complete relevant deployment logs.
+- Rehearse migrations and admin CRUD against local disposable databases. Verify
+  a start and finish for the same source row, stale edit protection, and
+  verify the approved public fields. Keep sample seeds local.
+- Run the production migration workflow after authorization and check
+  `npm run migrate` output. Run each child's complete local gate and the
+  production smoke checks. Inspect complete relevant deployment logs.
 - Record exact commands, results, environment isolation, manual evidence,
   skipped checks, and rollback evidence when run.
 
@@ -74,6 +140,20 @@ Never stage, commit, push, provision, or deploy implicitly.
 
 ### Documentation restructuring record
 
+- 2026-12-02: Removed the proposed staging site from the deployment guide and
+  aligned the deployment requirements, roadmap, and checks. Local seed data
+  and commands are unchanged. No application changes, infrastructure actions,
+  or lifecycle transitions occurred; application tests were not run for
+  this documentation-only change.
+- 2026-12-02: Added [the Vercel deployment guide](VERCEL_DEPLOYMENT.md) based
+  on current app configuration and official Vercel/Neon references. It separates
+  proposed implementation from existing CLI commands and covers database
+  ownership/schema checks, secret isolation, staging-only seeds, production
+  migration approval, verification, sync, and rollback. No application changes,
+  resource creation, migrations, deployment, or live database access occurred.
+  Application tests are not needed for this documentation-only change;
+  `git diff --check`, 70 local documentation link targets, and JSON template
+  syntax passed validation.
 - 2026-10-24: Split backend/frontend specifications, roadmaps, and tasks into
   child documents; retained top-level documents for deferred deployment.
 - Accepted layout now replaces the former slider design. Historical
@@ -1231,7 +1311,7 @@ checks passed; they do not substitute for the complete acceptance matrix.
 | FE-PAGES | Reference-inspired landing page and six-route application structure | FRONTEND-0 | FE-HARNESS | All six routes; landing has no header/footer and uses layered falling-book decoration; other pages have no footer and retain the correct route header; BookEvent ID details and Book ID admin navigation; literal add route; no public admin link |
 | FE-GEOMETRY | Calendar rows and fixed column geometry | FRONTEND-2 | Agreed dimensions/narrow-screen behavior; FE-HARNESS | All thresholds, row types, gutters, text limits |
 | FE-RANK | Consume backend-assigned stable 1..12 ranks and refine equal-rank tie order | FRONTEND-3 | Approved backend random daily/type occupancy contract; frontend stage approvals | More than 12 books, equal ranks, event-pair consistency, deterministic rendering |
-| FE-RESOLVE | Rank-based base columns and spill/stack resolver | FRONTEND-3 | FE-GEOMETRY, FE-RANK | Pure deterministic results, no rectangle overlap/overflow, dense dates and resize |
+| FE-RESOLVE | Rank-based columns and stacking resolver | FRONTEND-3 | FE-GEOMETRY, FE-RANK | Aligned pairs, deterministic results, no rectangle overlap/overflow, dense dates and resize |
 | FE-LOAD | API client, bounds, date spans, revision restart | FRONTEND-4 | Backend contract; FE-HARNESS | Empty/dense spans, cross-page pairs, no mixed revisions, explicit errors/retry |
 | FE-TIMELINE | Label rendering and continuous scroll integration | FRONTEND-1/2/3/4 | FE-RESOLVE, FE-LOAD | Text/in-progress cases; stable loaded heights; measured anchoring and real-browser seeded checks |
 | FE-ACCESS | Public BookEvent detail, authentication and accessible UX | FRONTEND-1/5 | Public event-ID lookup by `GET /book-event/:id`; FE-LOAD | Public event fields including finished-book reviews without admin-only book calls; memory-only token lifecycle; keyboard/screen-reader/focus checks |

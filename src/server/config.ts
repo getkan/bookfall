@@ -59,6 +59,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   const databaseUrl = env.DATABASE_URL || (production ? undefined : `sqlite:db/${nodeEnv}.sqlite3`);
   if (!databaseUrl) throw new Error("DATABASE_URL must be set in production");
+  if (production && !/^postgres(ql)?:\/\//.test(databaseUrl)) throw new Error("Production requires a PostgreSQL DATABASE_URL");
 
   return {
     nodeEnv,

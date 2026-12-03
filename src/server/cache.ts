@@ -10,7 +10,7 @@ export class DbCache {
 
   async read<T>(key: string): Promise<T | undefined> {
     const row = await this.db
-      .selectFrom("cache_entries")
+      .selectFrom("bookfall_cache_entries")
       .select(["value", "expires_at"])
       .where("key", "=", key)
       .executeTakeFirst();
@@ -21,7 +21,7 @@ export class DbCache {
   async write(key: string, value: unknown, expiresInMs: number): Promise<void> {
     const values = { key, value: JSON.stringify(value), expires_at: this.now() + expiresInMs };
     await this.db
-      .insertInto("cache_entries")
+      .insertInto("bookfall_cache_entries")
       .values(values)
       .onConflict((oc) => oc.column("key").doUpdateSet({ value: values.value, expires_at: values.expires_at }))
       .execute();
@@ -32,12 +32,12 @@ export class DbCache {
     const now = this.now();
     const expiresAt = now + expiresInMs;
     const result = await this.db
-      .insertInto("cache_entries")
+      .insertInto("bookfall_cache_entries")
       .values({ key, value: "1", expires_at: expiresAt })
       .onConflict((oc) =>
         oc.column("key").doUpdateSet({
-          value: sql`CASE WHEN cache_entries.expires_at <= ${now} THEN '1' ELSE CAST(CAST(cache_entries.value AS INTEGER) + 1 AS TEXT) END`,
-          expires_at: sql`CASE WHEN cache_entries.expires_at <= ${now} THEN ${expiresAt} ELSE cache_entries.expires_at END`,
+          value: sql`CASE WHEN bookfall_cache_entries.expires_at <= ${now} THEN '1' ELSE CAST(CAST(bookfall_cache_entries.value AS INTEGER) + 1 AS TEXT) END`,
+          expires_at: sql`CASE WHEN bookfall_cache_entries.expires_at <= ${now} THEN ${expiresAt} ELSE bookfall_cache_entries.expires_at END`,
         }),
       )
       .returning("value")
@@ -46,6 +46,6 @@ export class DbCache {
   }
 
   async deleteExpired(): Promise<void> {
-    await this.db.deleteFrom("cache_entries").where("expires_at", "<=", this.now()).execute();
+    await this.db.deleteFrom("bookfall_cache_entries").where("expires_at", "<=", this.now()).execute();
   }
 }

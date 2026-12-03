@@ -1,16 +1,15 @@
 import { loadConfig } from "./config.js";
 import { createDatabase, migrate } from "./db/index.js";
 import { AdminProvisioningError, provisionAdmin } from "./services/adminProvisioning.js";
-import { syncBookEvents } from "./services/bookEventSync.js";
-import { loadStagingSeeds } from "./services/stagingSeeds.js";
+import { loadLocalSeeds } from "./services/localSeeds.js";
 import { refreshTimeline } from "./services/timeline.js";
 
 const commands: Record<string, string> = {
   "db:migrate": "Apply pending migrations (uses DATABASE_URL_UNPOOLED when set)",
-  "db:seed": "Idempotently create staging Books",
+  "dev:setup": "Prepare the local SQLite schema and sample readings",
+  "db:seed": "Create missing local sample readings",
   "admin:provision": "Create the initial admin from ADMIN_USERNAME and ADMIN_PASSWORD",
-  "book-events:sync": "Synchronize changed Books into BookEvents and publish a timeline revision",
-  "book-events:refresh-cache": "Publish a fresh timeline revision without invalidating pinned revisions",
+  "reading_events:refresh": "Refresh the public timeline from canonical readings",
 };
 
 async function main(command: string | undefined): Promise<void> {
@@ -20,6 +19,11 @@ async function main(command: string | undefined): Promise<void> {
   }
   const config = loadConfig();
   const url = command === "db:migrate" ? process.env.DATABASE_URL_UNPOOLED || config.databaseUrl : config.databaseUrl;
+  if ((command === "db:seed" || command === "dev:setup") &&
+      (config.nodeEnv !== "development" || !/^sqlite:/.test(url) || process.env.VERCEL)) {
+    throw new Error("Local setup and sample seeds require development mode and a local SQLite database");
+  }
+  if (config.nodeEnv === "production" && !/^postgres(ql)?:\/\//.test(url)) throw new Error("Production requires PostgreSQL");
   const database = createDatabase(url, { poolMax: 1 });
   try {
     switch (command) {
@@ -28,19 +32,16 @@ async function main(command: string | undefined): Promise<void> {
         console.log(applied.length ? `Applied: ${applied.join(", ")}` : "Database is up to date");
         break;
       }
+      case "dev:setup":
       case "db:seed":
-        console.log(`Created ${await loadStagingSeeds(database)} books`);
+        if (command === "dev:setup") await migrate(database);
+        console.log(`Created ${await loadLocalSeeds(database)} sample readings`);
         break;
       case "admin:provision":
         await provisionAdmin(database);
         console.log("Initial admin provisioned");
         break;
-      case "book-events:sync": {
-        const checkpoint = await syncBookEvents(database);
-        console.log(`Synchronized ${checkpoint.books_processed} books`);
-        break;
-      }
-      case "book-events:refresh-cache":
+      case "reading_events:refresh":
         await refreshTimeline(database.db);
         console.log("Timeline revision published");
         break;

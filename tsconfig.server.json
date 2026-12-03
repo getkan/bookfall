@@ -11,5 +11,5 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["src/server", "test/server"]
+  "include": ["api", "src/server", "test/server"]
 }

@@ -17,15 +17,15 @@ export async function provisionAdmin(
 
   await db.transaction().execute(async (trx) => {
     // Lock before reading: a row lock cannot protect an initially empty table.
-    if (dialect === "postgres") await sql`LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE`.execute(trx);
-    const admin = await trx.selectFrom("users").select("id").where("is_admin", "=", dialect === "postgres" ? true : 1).executeTakeFirst();
+    if (dialect === "postgres") await sql`LOCK TABLE bookfall_users IN SHARE ROW EXCLUSIVE MODE`.execute(trx);
+    const admin = await trx.selectFrom("bookfall_users").select("id").where("is_admin", "=", dialect === "postgres" ? true : 1).executeTakeFirst();
     if (admin) throw new AdminProvisioningError("An admin already exists; provisioning will not overwrite it");
-    const existing = await trx.selectFrom("users").select("id").where("username", "=", username).executeTakeFirst();
+    const existing = await trx.selectFrom("bookfall_users").select("id").where("username", "=", username).executeTakeFirst();
     if (existing) {
       throw new AdminProvisioningError("The configured username already exists; provisioning will not promote it");
     }
     await trx
-      .insertInto("users")
+      .insertInto("bookfall_users")
       .values({ username, password_digest: digest, is_admin: dialect === "postgres" ? true : 1 })
       .execute();
   });

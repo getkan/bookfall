@@ -1,4 +1,4 @@
-import type { BookEvent, TimelinePage } from "./api.ts";
+import type { ReadingEvent, TimelinePage } from "./api.ts";
 
 export const LABEL_GAP = 16;
 const MOBILE_LABEL = { width: 140, height: 76 };
@@ -23,7 +23,7 @@ export function initialTimelinePages(older: TimelinePage, newer: TimelinePage, m
   const gapStart = older.span ? addDays(older.span.through, 1) : monthStart;
   const gapEnd = newer.span ? addDays(newer.span.from, -1) : monthStart;
   if (gapStart <= gapEnd) {
-    pages.push({ revision: newer.revision, bounds: newer.bounds, span: { from: gapStart, through: gapEnd }, events: [], next_cursor: null });
+    pages.push({ revision: newer.revision, bounds: newer.bounds, span: { from: gapStart, through: gapEnd }, reading_events: [], next_cursor: null });
   }
   if (newer.span) pages.push(newer);
   return pages;
@@ -48,38 +48,27 @@ export function geometry(width: number) {
 }
 
 type Geometry = ReturnType<typeof geometry>;
-type Placement = { event: BookEvent; x: number; y: number; column: number };
+type Placement = { event: ReadingEvent; x: number; y: number; column: number };
 
-function region(events: BookEvent[], g: Geometry): { items: Placement[]; height: number } {
+function region(events: ReadingEvent[], g: Geometry): { items: Placement[]; height: number } {
   const items: Placement[] = [];
-  const ordered = [...events].sort((a, b) => a.start_rank - b.start_rank || a.book_id - b.book_id || a.id - b.id);
-  const overlaps = (x: number, y: number, except?: Placement) =>
-    items.some((item) => item !== except && item.y === y &&
-      x < item.x + g.labelWidth && item.x < x + g.labelWidth);
+  const columnCounts = new Map<number, number>();
+  const ordered = [...events].sort((a, b) => a.start_rank - b.start_rank ||
+    a.reading_id.length - b.reading_id.length || a.reading_id.localeCompare(b.reading_id) || a.id.localeCompare(b.id));
 
   for (const event of ordered) {
     const column = event.start_rank % g.columns;
-    const base = g.margin + g.labelWidth / 2 + column * g.columnWidth;
-    let y = 0;
-    for (;;) {
-      if (!overlaps(base, y)) {
-        items.push({ event, x: base, y, column });
-        break;
-      }
-      const previous = items.find((item) => item.column === column && item.y === y && item.x === base);
-      if (previous && !overlaps(base - g.labelWidth / 2, y, previous) &&
-          !overlaps(base + g.labelWidth / 2, y, previous)) {
-        previous.x = base - g.labelWidth / 2;
-        items.push({ event, x: base + g.labelWidth / 2, y, column });
-        break;
-      }
-      y += g.labelHeight;
-    }
+    const count = columnCounts.get(column) ?? 0;
+    items.push({
+      event, column, x: g.margin + g.labelWidth / 2 + column * g.columnWidth,
+      y: count * g.labelHeight,
+    });
+    columnCounts.set(column, count + 1);
   }
   return { items, height: items.length ? Math.max(...items.map((item) => item.y)) + g.labelHeight : 0 };
 }
 
-export function layoutDay(events: BookEvent[], g: Geometry) {
+export function layoutDay(events: ReadingEvent[], g: Geometry) {
   const finish = region(events.filter((event) => event.type === "FINISH"), g);
   const start = region(events.filter((event) => event.type === "START"), g);
   const gap = finish.items.length && start.items.length ? LABEL_GAP : 0;
@@ -101,34 +90,34 @@ export function timelineDays(pages: TimelinePage[]): string[] {
   return pages.flatMap((page) => page.span ? days(page.span.from, page.span.through) : []).reverse();
 }
 
-export type EventAnchor = { event: BookEvent; x: number; top: number; bottom: number };
+export type EventAnchor = { event: ReadingEvent; x: number; top: number; bottom: number };
 type Point = { x: number; y: number };
 export type ReadingConnection = {
-  bookId: number; kind: "connected" | "started" | "finished"; from: Point; to: Point;
+  readingId: string; kind: "connected" | "started" | "finished"; from: Point; to: Point;
 };
 
 export function readingConnections(anchors: EventAnchor[], height: number): ReadingConnection[] {
-  const books = new Map<number, { start?: EventAnchor; finish?: EventAnchor }>();
+  const books = new Map<string, { start?: EventAnchor; finish?: EventAnchor }>();
   for (const anchor of anchors) {
-    const pair = books.get(anchor.event.book_id) ?? {};
+    const pair = books.get(anchor.event.reading_id) ?? {};
     if (anchor.event.type === "START") pair.start = anchor;
     else pair.finish = anchor;
-    books.set(anchor.event.book_id, pair);
+    books.set(anchor.event.reading_id, pair);
   }
   const connections: ReadingConnection[] = [];
-  for (const [bookId, { start, finish }] of books) {
+  for (const [readingId, { start, finish }] of books) {
     const duration = start && finish ? Date.parse(finish.event.date) - Date.parse(start.event.date) : null;
     if (start && finish && duration !== null && duration >= 0 && duration <= 14 * 86_400_000) {
       connections.push({
-        bookId, kind: "connected", from: { x: start.x, y: start.top }, to: { x: finish.x, y: finish.bottom },
+        readingId, kind: "connected", from: { x: start.x, y: start.top }, to: { x: finish.x, y: finish.bottom },
       });
     } else {
       const length = start && finish ? Math.min(MAX_TAIL_LENGTH, Math.max(0, start.top - finish.bottom) / 3) : MAX_TAIL_LENGTH;
       if (start) connections.push({
-        bookId, kind: "started", from: { x: start.x, y: start.top }, to: { x: start.x, y: Math.max(0, start.top - length) },
+        readingId, kind: "started", from: { x: start.x, y: start.top }, to: { x: start.x, y: Math.max(0, start.top - length) },
       });
       if (finish) connections.push({
-        bookId, kind: "finished", from: { x: finish.x, y: finish.bottom }, to: { x: finish.x, y: Math.min(height, finish.bottom + length) },
+        readingId, kind: "finished", from: { x: finish.x, y: finish.bottom }, to: { x: finish.x, y: Math.min(height, finish.bottom + length) },
       });
     }
   }

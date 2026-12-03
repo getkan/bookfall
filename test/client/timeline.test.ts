@@ -1,21 +1,21 @@
 import { strict as assert } from "node:assert";
 import { test } from "node:test";
 import { calendarBoundary, geometry, initialTimelinePages, layoutDay, readingConnections, timelineDays, utcMonthStart } from "../../src/client/timeline.ts";
-import type { BookEvent, TimelinePage } from "../../src/client/api.ts";
+import type { ReadingEvent, TimelinePage } from "../../src/client/api.ts";
 
-const event = (id: number, rank: number, type: BookEvent["type"] = "START"): BookEvent => ({
-  id, book_id: id, type, date: "2026-01-01T00:00:00Z", start_rank: rank,
-  user_id: null, title: `Book ${id}`, author: "Author", rating: null, review: null,
+const event = (id: number, rank: number, type: ReadingEvent["type"] = "START"): ReadingEvent => ({
+  id: String(id), reading_id: String(id), type, date: "2026-01-01T00:00:00Z", start_rank: rank,
+  title: `Book ${id}`, author: "Author", rating: null, format: null,
 });
 
 test("connects a reading pair through fourteen days, but fades longer and unloaded pairs", () => {
   const start = { event: event(1, 1), x: 120, top: 1500, bottom: 1576 };
   const finish = {
-    event: { ...event(2, 1, "FINISH"), book_id: 1, date: "2026-01-15T00:00:00Z" },
+    event: { ...event(2, 1, "FINISH"), reading_id: "1", date: "2026-01-15T00:00:00Z" },
     x: 190, top: 100, bottom: 176,
   };
   assert.deepEqual(readingConnections([start, finish], 1600), [{
-    bookId: 1, kind: "connected", from: { x: 120, y: 1500 }, to: { x: 190, y: 176 },
+    readingId: "1", kind: "connected", from: { x: 120, y: 1500 }, to: { x: 190, y: 176 },
   }]);
   const longer = { ...finish, event: { ...finish.event, date: "2026-01-15T00:00:00.001Z" } };
   const fading = readingConnections([start, longer], 1600);
@@ -25,13 +25,13 @@ test("connects a reading pair through fourteen days, but fades longer and unload
   assert.ok(fading[0].to.y > fading[1].to.y, "long reads retain a gap between fading ends");
   assert.equal(readingConnections([start], 1600)[0].kind, "started");
   assert.equal(readingConnections([finish], 1600)[0].kind, "finished");
-  assert.deepEqual(readingConnections([start, { ...finish, event: { ...finish.event, book_id: 3 } }], 1600)
+  assert.deepEqual(readingConnections([start, { ...finish, event: { ...finish.event, reading_id: "3" } }], 1600)
     .map(({ kind }) => kind), ["started", "finished"], "never pair different books sharing a rank");
 });
 
 test("connects same-day collision offsets and clips fading tails at the loaded boundaries", () => {
   const start = { event: event(1, 1), x: 100, top: 76, bottom: 152 };
-  const finish = { event: { ...event(2, 1, "FINISH"), book_id: 1 }, x: 170, top: 0, bottom: 76 };
+  const finish = { event: { ...event(2, 1, "FINISH"), reading_id: "1" }, x: 170, top: 0, bottom: 76 };
   const [connection] = readingConnections([start, finish], 152);
   assert.deepEqual(connection.from, { x: 100, y: 76 });
   assert.deepEqual(connection.to, { x: 170, y: 76 });
@@ -56,7 +56,7 @@ test("starts in the UTC month and fills empty dates around the initial pages", (
   assert.equal(utcMonthStart(new Date("2027-01-01T00:15:00+02:00")), "2026-12-01");
   const page = (from: string | null, through: string | null): TimelinePage => ({
     revision: "r", bounds: { first_date: "2026-01-01", last_date: "2026-12-02" },
-    span: from && through ? { from, through } : null, events: [], next_cursor: null,
+    span: from && through ? { from, through } : null, reading_events: [], next_cursor: null,
   });
   const spans = (older: TimelinePage, newer: TimelinePage, month: string) =>
     initialTimelinePages(older, newer, month).map((item) => item.span);
@@ -73,7 +73,7 @@ test("starts in the UTC month and fills empty dates around the initial pages", (
 test("orders dates newest first across page and year boundaries", () => {
   const page = (from: string, through: string): TimelinePage => ({
     revision: "r", bounds: { first_date: "2025-12-30", last_date: "2026-01-02" },
-    span: { from, through }, events: [], next_cursor: null,
+    span: { from, through }, reading_events: [], next_cursor: null,
   });
   assert.deepEqual(timelineDays([page("2025-12-30", "2025-12-31"), page("2026-01-01", "2026-01-02")]),
     ["2026-01-02", "2026-01-01", "2025-12-31", "2025-12-30"]);
@@ -104,11 +104,12 @@ test("keeps the existing mobile cards and reserves room for larger desktop cards
   assert.equal(layout.items[1].y, 100, "desktop cards still leave a visible connector gap");
 });
 
-test("spills a pair when possible and stacks crowded events without intersection", () => {
+test("stacks collisions in their shared column without intersection", () => {
   const g = geometry(716);
   const pair = layoutDay([event(1, 1), event(2, 5)], g);
-  assert.equal(pair.height, 76);
-  assert.deepEqual(pair.items.map((item) => item.x), [144, 284]);
+  assert.equal(pair.height, 152);
+  assert.deepEqual(pair.items.map((item) => item.x), [214, 214]);
+  assert.deepEqual(pair.items.map((item) => item.y), [0, 76]);
 
   const crowded = layoutDay([
     event(1, 1), event(2, 5), event(3, 9), event(4, 2), event(5, 6),
@@ -120,6 +121,22 @@ test("spills a pair when possible and stacks crowded events without intersection
     for (const b of crowded.items.slice(i + 1)) {
       assert.ok(a.x + g.labelWidth <= b.x || b.x + g.labelWidth <= a.x ||
         a.y + g.labelHeight <= b.y || b.y + g.labelHeight <= a.y);
+    }
+  }
+});
+
+test("keeps matching starts and finishes aligned when either day has collisions", () => {
+  for (const width of [320, 716, 1100, 1400, 2024]) {
+    const g = geometry(width);
+    for (const collisionType of ["START", "FINISH"] as const) {
+      const start = event(2, 1, "START");
+      const finish = { ...start, id: "2-finish", type: "FINISH" as const };
+      const other = event(1, g.columns === 12 ? 1 : 1 + g.columns, collisionType);
+      const starts = layoutDay(collisionType === "START" ? [start, other] : [start], g);
+      const finishes = layoutDay(collisionType === "FINISH" ? [finish, other] : [finish], g);
+      const startPlacement = starts.items.find((item) => item.event.id === start.id)!;
+      const finishPlacement = finishes.items.find((item) => item.event.id === finish.id)!;
+      assert.equal(startPlacement.x, finishPlacement.x, `${collisionType} collision at ${width}px`);
     }
   }
 });

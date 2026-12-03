@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { EventDetails, EventLabel, ReadingLines } from "../../src/client/event.tsx";
 import { readingConnections } from "../../src/client/timeline.ts";
-import type { BookEvent } from "../../src/client/api.ts";
+import type { ReadingEvent } from "../../src/client/api.ts";
 
-const event: BookEvent = {
-  id: 8, book_id: 4, type: "FINISH", date: "2026-03-01T00:00:00Z",
-  start_rank: 1, user_id: "Reader", title: "A book", author: "An author",
-  rating: 4, review: "A thoughtful review.",
+const event: ReadingEvent = {
+  id: "4-finish", reading_id: "4", type: "FINISH", date: "2026-03-01T00:00:00Z",
+  start_rank: 1, title: "A book", author: "An author",
+  rating: 4, format: "Audiobook",
 };
 
 describe("timeline records", () => {
@@ -32,18 +32,18 @@ describe("timeline records", () => {
     const finish = renderToStaticMarkup(<EventLabel event={event} x={0} y={0} width={140} height={76} onClick={() => {}} />);
     expect(start).not.toContain("<a");
     expect(start).not.toContain("tabindex=");
-    expect(finish).toContain('href="/timeline/8"');
+    expect(finish).toContain('href="/timeline/4-finish"');
   });
 
   it("gives the UTC date its own non-wrapping line in each timeline label", () => {
     const html = renderToStaticMarkup(<EventLabel event={event} x={0} y={0} width={63} height={76} onClick={() => {}} />);
     expect(html).toMatch(/<span class="[^"]*whitespace-nowrap[^"]*">2026-03-01<\/span>/);
-    expect(html).toMatch(/<span class="[^"]*truncate[^"]*">Reader<\/span>/);
+    expect(html).not.toContain("Reader");
   });
 
-  it("shows a finished book's review but not a start or absent review", () => {
-    expect(renderToStaticMarkup(<EventDetails event={event} />)).toContain("A thoughtful review.");
-    expect(renderToStaticMarkup(<EventDetails event={{ ...event, type: "START" }} />)).not.toContain("A thoughtful review.");
-    expect(renderToStaticMarkup(<EventDetails event={{ ...event, review: null }} />)).not.toContain("Review");
+  it("shows the reading format without a missing author byline or reader identity", () => {
+    const html = renderToStaticMarkup(<EventDetails event={{ ...event, author: null }} />);
+    expect(html).toContain("Audiobook");
+    expect(html).not.toMatch(/READER|REVIEW|by /);
   });
 });

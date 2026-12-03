@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { ApiError, request, type BookEvent, type TimelinePage } from "./api.ts";
+import { ApiError, request, type ReadingEvent, type TimelinePage } from "./api.ts";
 import { addDays, calendarBoundary, geometry, initialTimelinePages, LABEL_GAP, layoutDay, readingConnections, timelineDays, utcMonthStart, type EventAnchor, type ReadingConnection } from "./timeline.ts";
 import { content } from "./classNames.ts";
 import { link } from "./main.tsx";
@@ -61,10 +61,10 @@ export function Timeline() {
       if (direction === "initial") {
         const nextMonth = utcMonthStart(new Date(`${addDays(targetMonth, 32)}T00:00:00Z`));
         const before = new URLSearchParams({ before: `${addDays(nextMonth, -1)}T00:00:00Z` });
-        const older = await request<TimelinePage>(`/book-events?${before}`);
+        const older = await request<TimelinePage>(`/reading_events?${before}`);
         if (currentGeneration !== generation.current) return;
         const after = new URLSearchParams({ after: `${nextMonth}T00:00:00Z` });
-        const newer = await request<TimelinePage>(`/book-events?${after}`);
+        const newer = await request<TimelinePage>(`/reading_events?${after}`);
         if (currentGeneration !== generation.current) return;
         if (older.revision !== newer.revision) {
           throw new ApiError("The timeline changed. Restart to see a consistent history.", 410, "revision_expired");
@@ -78,7 +78,7 @@ export function Timeline() {
       } else {
         if (!cursor) throw new Error("Missing timeline continuation cursor");
         const query = new URLSearchParams({ cursor });
-        const page = await request<TimelinePage>(`/book-events?${query}`);
+        const page = await request<TimelinePage>(`/reading_events?${query}`);
         if (currentGeneration !== generation.current) return;
         if (page.revision !== pagesRef.current[0]?.revision) {
           throw new ApiError("The timeline changed. Restart to see a consistent history.", 410, "revision_expired");
@@ -138,10 +138,10 @@ export function Timeline() {
     const element = container.current;
     if (element) {
       const bounds = element.getBoundingClientRect();
-      const events = new Map(pages.flatMap((page) => page.events).map((event) => [event.id, event]));
+      const events = new Map(pages.flatMap((page) => page.reading_events).map((event) => [event.id, event]));
       const anchors: EventAnchor[] = [];
       for (const label of element.querySelectorAll<HTMLElement>("[data-event-id]")) {
-        const event = events.get(Number(label.dataset.eventId));
+        const event = events.get(label.dataset.eventId ?? "");
         if (!event) throw new Error("Timeline label has no matching event");
         const rect = label.getBoundingClientRect();
         anchors.push({ event, x: rect.left + rect.width / 2 - bounds.left, top: rect.top - bounds.top, bottom: rect.bottom - bounds.top });
@@ -180,9 +180,9 @@ export function Timeline() {
     return () => observer.disconnect();
   }, [hasOlder, pages, width, error, loading, load]);
 
-  const grouped = new Map<string, BookEvent[]>();
+  const grouped = new Map<string, ReadingEvent[]>();
   for (const page of pages) {
-    for (const event of page.events) {
+    for (const event of page.reading_events) {
       const day = event.date.slice(0, 10);
       grouped.set(day, [...(grouped.get(day) ?? []), event]);
     }
@@ -199,7 +199,7 @@ export function Timeline() {
           {loading === "newer" ? "Loading newer..." : "Load newer"}
         </button>}
       </div>
-      <div className="relative isolate w-full" ref={container} aria-label="Book events in reverse chronological order">
+      <div className="relative isolate w-full" ref={container} aria-label="Reading events in reverse chronological order">
         <ReadingLines connections={connections} />
         {width > 0 && timelineDays(pages).map((day) => {
           const layout = layoutDay(grouped.get(day) ?? [], g);
@@ -229,12 +229,12 @@ export function Timeline() {
 }
 
 export function EventDetail({ id }: { id: string }) {
-  const [event, setEvent] = useState<BookEvent | null>(null);
+  const [event, setEvent] = useState<ReadingEvent | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    request<{ book_event: BookEvent }>(`/book-event/${encodeURIComponent(id)}`, { signal: controller.signal })
-      .then((data) => setEvent(data.book_event))
+    request<{ reading_event: ReadingEvent }>(`/reading_events/${encodeURIComponent(id)}`, { signal: controller.signal })
+      .then((data) => setEvent(data.reading_event))
       .catch((reason: unknown) => { if (!controller.signal.aborted) setError(reason instanceof Error ? reason.message : "Could not load this record."); });
     return () => controller.abort();
   }, [id]);

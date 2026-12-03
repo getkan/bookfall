@@ -1,29 +1,30 @@
-export interface BookEvent {
-  id: number;
-  book_id: number;
+export interface ReadingEvent {
+  id: string;
+  reading_id: string;
   type: "START" | "FINISH";
   date: string;
   start_rank: number;
-  user_id: string | null;
   title: string;
-  author: string;
+  author: string | null;
   rating: number | null;
-  review: string | null;
+  format: string | null;
 }
 
 export interface TimelinePage {
   revision: string;
   bounds: { first_date: string | null; last_date: string | null };
   span: { from: string; through: string } | null;
-  events: BookEvent[];
+  reading_events: ReadingEvent[];
   next_cursor: string | null;
 }
 
-export interface Book {
-  id: number;
+export interface Reading {
+  id: string;
+  version: string;
   title: string;
-  author: string;
-  user_id: string | null;
+  author: string | null;
+  user_id: string;
+  format: string | null;
   started_at: string;
   finished_at: string | null;
   rating?: number | null;

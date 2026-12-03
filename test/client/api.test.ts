@@ -9,7 +9,7 @@ test("sends a bearer token and surfaces API errors", async () => {
       assert.equal(new Headers(options?.headers).get("Authorization"), "Bearer secret");
       return Response.json({ error: { code: "revision_expired", message: "Restart required" } }, { status: 410 });
     };
-    await assert.rejects(request("/book-events", {}, "secret"), (error: unknown) =>
+    await assert.rejects(request("/reading_events", {}, "secret"), (error: unknown) =>
       error instanceof ApiError && error.status === 410 && error.code === "revision_expired" && error.message === "Restart required");
   } finally {
     globalThis.fetch = original;

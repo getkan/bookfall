@@ -1,0 +1,11 @@
+FROM docker.io/library/node:22-bookworm
+
+WORKDIR /workspace
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY tsconfig*.json vite.config.mjs eslint.config.mjs index.html ./
+COPY api ./api
+COPY dev ./dev
+COPY public ./public
+COPY src ./src
+COPY test ./test

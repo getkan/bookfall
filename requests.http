@@ -4,10 +4,10 @@
 # Do not paste real credentials or tokens into this tracked file.
 # Run npm run admin:provision once before login on a fresh database.
 @baseUrl = http://localhost:3001
-@username = admin 
-@password = password
+@username = {{$processEnv ADMIN_USERNAME}}
+@password = {{$processEnv ADMIN_PASSWORD}}
 @token = {{login.response.body.$.token}}
-@bookId = {{createBook.response.body.$.book.id}}
+@readingId = {{createReading.response.body.$.reading.id}}
 
 ### Health check (200)
 GET {{baseUrl}}/up
@@ -24,20 +24,20 @@ Accept: application/json
 }
 
 ### List books (200)
-GET {{baseUrl}}/books
+GET {{baseUrl}}/readings
 Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Create a disposable in-progress book (201); run once per CRUD walkthrough
-# @name createBook
-POST {{baseUrl}}/books
+# @name createReading
+POST {{baseUrl}}/readings
 Authorization: Bearer {{token}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "book": {
-    "user_id": null,
+  "reading": {
+    "user_id": "900000000000000004",
     "title": "HTTP walkthrough",
     "author": "Test Author",
     "started_at": "2026-01-01T12:00:00Z",
@@ -47,19 +47,21 @@ Accept: application/json
   }
 }
 
-### Read the created book (200); unfinished reads omit rating and review
-GET {{baseUrl}}/books/{{bookId}}
+### Read the created reading (200); admin-only, including owner and review
+GET {{baseUrl}}/readings/{{readingId}}
 Authorization: Bearer {{token}}
 Accept: application/json
 
 ### Complete and review the created book (200)
-PATCH {{baseUrl}}/books/{{bookId}}
+# @name finishReading
+PATCH {{baseUrl}}/readings/{{readingId}}
+If-Match: "{{createReading.response.body.$.reading.version}}"
 Authorization: Bearer {{token}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "book": {
+  "reading": {
     "finished_at": "2026-04-01T12:00:00Z",
     "rating": 4,
     "review": "Disposable manual API test."
@@ -67,65 +69,67 @@ Accept: application/json
 }
 
 ### Invalid rating on the created book (422 validation_failed)
-PATCH {{baseUrl}}/books/{{bookId}}
+PATCH {{baseUrl}}/readings/{{readingId}}
+If-Match: "{{finishReading.response.body.$.reading.version}}"
 Authorization: Bearer {{token}}
 Content-Type: application/json
 Accept: application/json
 
 {
-  "book": {
+  "reading": {
     "rating": 6
   }
 }
 
 ### Missing authentication (401 unauthorized)
-GET {{baseUrl}}/books
+GET {{baseUrl}}/readings
 Accept: application/json
 
-### Timeline first page (200); public, no authentication; completed-book reviews included
+### Timeline first page (200); public, no Discord owner or review
 # @name timeline
-GET {{baseUrl}}/book-events
+GET {{baseUrl}}/reading_events
 Accept: application/json
 
-### Public event detail (200); uses the first timeline event's ID, not its book_id
+### Public event detail (200); uses the first timeline event's ID, not its reading_id
 # Run the timeline request above first; it must return at least one event.
-# @name bookEvent
-GET {{baseUrl}}/book-event/{{timeline.response.body.$.events[0].id}}
+# @name readingEvent
+GET {{baseUrl}}/reading_events/{{timeline.response.body.$.reading_events[0].id}}
 Accept: application/json
 
 ### Timeline continuation (200); send only if timeline.next_cursor is non-null
 # Copy each continuation's next_cursor to browse further.
-GET {{baseUrl}}/book-events?cursor={{timeline.response.body.$.next_cursor}}
+GET {{baseUrl}}/reading_events?cursor={{timeline.response.body.$.next_cursor}}
 Accept: application/json
 
 ### Forward anchor (200); includes the whole January 4 UTC day
 # Encode the positive timezone offset's plus sign as %2B.
-GET {{baseUrl}}/book-events?after=2026-01-05T01:00:00%2B02:00
+GET {{baseUrl}}/reading_events?after=2026-01-05T01:00:00%2B02:00
 Accept: application/json
 
 ### Backward anchor (200); includes the whole April 1 UTC day
 # @name backwardTimeline
-GET {{baseUrl}}/book-events?before=2026-04-01T12:00:00Z
+GET {{baseUrl}}/reading_events?before=2026-04-01T12:00:00Z
 Accept: application/json
 
 ### Backward continuation (200); only if backwardTimeline.next_cursor is non-null
-GET {{baseUrl}}/book-events?cursor={{backwardTimeline.response.body.$.next_cursor}}
+GET {{baseUrl}}/reading_events?cursor={{backwardTimeline.response.body.$.next_cursor}}
 Accept: application/json
 
 ### Conflicting anchors (400 invalid_parameters)
-GET {{baseUrl}}/book-events?before=2026-04-01T12:00:00Z&after=2026-01-01T12:00:00Z
+GET {{baseUrl}}/reading_events?before=2026-04-01T12:00:00Z&after=2026-01-01T12:00:00Z
 Accept: application/json
 
 ### Missing timestamp timezone (400 invalid_timestamp)
-GET {{baseUrl}}/book-events?after=2026-01-01T12:00:00
+GET {{baseUrl}}/reading_events?after=2026-01-01T12:00:00
 Accept: application/json
 
 ### Malformed cursor (400 invalid_cursor)
-GET {{baseUrl}}/book-events?cursor=invalid
+GET {{baseUrl}}/reading_events?cursor=invalid
 Accept: application/json
 
 ### Delete only the book created above (204); run last
 # Also removes its associated events; existing pinned revisions stay immutable.
-DELETE {{baseUrl}}/books/{{bookId}}
+DELETE {{baseUrl}}/readings/{{readingId}}
+If-Match: "{{finishReading.response.body.$.reading.version}}"
 Authorization: Bearer {{token}}
 Accept: application/json

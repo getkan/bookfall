@@ -1,0 +1,17 @@
+*
+!package.json
+!package-lock.json
+!tsconfig*.json
+!vite.config.mjs
+!eslint.config.mjs
+!index.html
+!api/
+!api/**
+!dev/
+!dev/**
+!public/
+!public/**
+!src/
+!src/**
+!test/
+!test/**

@@ -31,11 +31,11 @@ describe("health and routing", () => {
       await writeFile(join(directory, "index.html"), "<div>Bookfall SPA</div>");
       await writeFile(join(directory, "asset.js"), "export {};");
       const api = request(createApp(ctx.database, ctx.config, directory));
-      for (const path of ["/", "/timeline", "/timeline/42", "/admin", "/admin/book/add", "/admin/book/42"]) {
+      for (const path of ["/", "/timeline", "/timeline/42", "/admin", "/admin/reading/add", "/admin/reading/42"]) {
         expect((await api.get(path)).text).toContain("Bookfall SPA");
       }
       expect((await api.get("/asset.js")).status).toBe(200);
-      expect((await api.get("/book-event/missing")).body.error.code).toBe("not_found");
+      expect((await api.get("/reading_events/missing")).body.error.code).toBe("not_found");
       expect((await api.get("/unknown")).body.error.code).toBe("not_found");
     } finally {
       await rm(directory, { recursive: true, force: true });
@@ -43,10 +43,24 @@ describe("health and routing", () => {
   });
 });
 
+describe("PostgreSQL migration isolation", () => {
+  it.skipIf(!process.env.TEST_DATABASE_URL)("migrates separate schemas in the same database", async () => {
+    const first = await createContext();
+    const second = await createContext();
+
+    await first.database.db.insertInto("reading").values({
+      user_id: "123", title: "First schema", author: null, started_at: "2026-01-01",
+      finished_at: null, rating: null, review: null, format: null,
+    }).execute();
+    expect(await first.database.db.selectFrom("reading").select("id").execute()).toHaveLength(1);
+    expect(await second.database.db.selectFrom("reading").select("id").execute()).toHaveLength(0);
+  });
+});
+
 describe("CORS", () => {
   it("allows only the configured origin, including Authorization preflight", async () => {
     const ctx = await createContext({ FRONTEND_ORIGIN: "https://app.example.com" });
-    const preflight = await ctx.api.options("/books")
+    const preflight = await ctx.api.options("/readings")
       .set("Origin", "https://app.example.com")
       .set("Access-Control-Request-Method", "POST")
       .set("Access-Control-Request-Headers", "authorization,content-type");
@@ -55,9 +69,9 @@ describe("CORS", () => {
     expect(preflight.headers["access-control-allow-headers"]).toMatch(/authorization/i);
     expect(preflight.headers["access-control-allow-credentials"]).toBeUndefined();
 
-    const rejected = await ctx.api.get("/book-events").set("Origin", "https://evil.example.com");
+    const rejected = await ctx.api.get("/reading_events").set("Origin", "https://evil.example.com");
     expect(rejected.headers["access-control-allow-origin"]).toBeUndefined();
-    expect((await ctx.api.get("/books").set("Origin", "https://app.example.com")).status).toBe(401);
+    expect((await ctx.api.get("/readings").set("Origin", "https://app.example.com")).status).toBe(401);
   });
 });
 

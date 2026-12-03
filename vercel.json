@@ -1,0 +1,15 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "npm ci",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist/client",
+  "rewrites": [
+    { "source": "/up", "destination": "/api" },
+    { "source": "/login", "destination": "/api" },
+    { "source": "/readings/:path*", "destination": "/api" },
+    { "source": "/reading_events/:path*", "destination": "/api" },
+    { "source": "/timeline/:path*", "destination": "/index.html" },
+    { "source": "/admin/:path*", "destination": "/index.html" }
+  ]
+}

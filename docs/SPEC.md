@@ -2,7 +2,39 @@
 
 This document combines the deployment, backend and frontend records. Dated lifecycle notes and validation results are historical; they do not establish current acceptance or authorize deployment.
 
-[Deployment specification](#deployment-specification) | [Backend specification](#backend-specification) | [Frontend specification](#frontend-specification) | [Book event timeline layout plan](#book-event-timeline-layout-plan)
+[Deployment specification](#deployment-specification) | [Backend specification](#backend-specification) | [Frontend specification](#frontend-specification) | [Reading event timeline layout plan](#reading-event-timeline-layout-plan)
+
+## Current bot integration contract
+
+This contract supersedes the older Books, persisted event projection, and
+import designs recorded below. PostgreSQL's bot-owned `reading` is canonical;
+Bookfall writes no second catalog. Bot schema changes stay with the bot.
+Bookfall creates only prefixed auth, cache and migration tables alongside it.
+Local SQLite models the same reading shape for development and tests.
+PostgreSQL migration bookkeeping is scoped to the connection's current schema,
+so unrelated schemas do not interfere.
+The optional local Compose suite uses an isolated PostgreSQL schema mirror and
+does not connect to the bot's live database or emulate Vercel.
+
+- Authenticated admins create, edit and delete actual bot rows through
+  `/readings`. Create requires the Discord owner, title and start; author and
+  format are optional. Reader and row IDs cannot change. PATCH and DELETE
+  require the version last read, so bot completions and concurrent edits are
+  not silently overwritten.
+- Public `GET /reading_events` and `/reading_events/:id` derive one START and
+  an optional FINISH from each row. Reading IDs are decimal strings, event IDs
+  are `<reading_id>-start` and `<reading_id>-finish`, and both events keep the
+  same deterministic layout rank. New requests observe the current data; signed
+  continuations retain their sanitized snapshots for up to 24 hours.
+- Neither public API nor snapshot exposes Discord owner IDs or review text.
+  Authenticated admins can manage reviews. A future requirement is to limit
+  timeline access to authorized, Discord-linked accounts. No Discord login
+  or member gate is part of this release.
+- `npm run dev:setup` prepares and seeds local SQLite. The explicit
+  `npm run db:seed:compose` seeds only the verified local Podman Compose
+  PostgreSQL container, preserves existing matches and fails atomically on
+  conflicts. Fixtures are never run against hosted databases. See
+  [the README](../README.md) for the live API and development workflow.
 
 ## Deployment specification
 
@@ -18,33 +50,33 @@ and frontend are ready. It does not grant approval to deploy them.
 | DEPLOY | This document | [Deployment ROADMAP](ROADMAP.md#deployment-roadmap) | [Deployment TASKS](TASKS.md#deployment-tasks) |
 
 The accepted shared timeline design is
-[Book event timeline layout](SPEC.md#book-event-timeline-layout-plan). It replaces
+[Reading event timeline layout](SPEC.md#reading-event-timeline-layout-plan). It replaces
 the former proportional-gap and pixels-per-day slider design. Backend API
 requirements are canonical in the backend SPEC; rendering requirements are
 canonical in the frontend SPEC.
 
 ### DEPLOY requirements
 
-- **DEPLOY-1:** Provide staging and production for the unified React SPA and
-  Express/TypeScript application. Assess whether one Vercel Node.js function
-  or a container can serve both the API and built SPA; platform support and
-  configuration remain unverified.
-- **DEPLOY-2:** Production deploys from `main`; staging uses Vercel Preview.
-  Environment variables and Neon database branches are isolated by
-  environment. Staging branch and stable preview alias remain undecided.
+- **DEPLOY-1:** Provide one production site for the unified React SPA and
+  Express/TypeScript application. Use static Vite output and one Vercel Node.js
+  API function; platform packaging and routing remain unverified.
+- **DEPLOY-2:** One Vercel project deploys production from `main`, with no
+  dedicated staging site, branch, or database. Optional feature-branch
+  Previews are build-only. See the [deployment guide](VERCEL_DEPLOYMENT.md).
+  No infrastructure creation has been authorized.
 - **DEPLOY-3:** Express runtime uses the pooled `DATABASE_URL`; migrations use
   the unpooled connection. Migrations run separately from application boot
-  through GitHub Actions for the matching production or staging branch.
+  through a protected workflow for the production release.
   Schema changes must remain compatible with the previously deployed app
   because migration and deployment are not atomic.
-- **DEPLOY-4:** Staging loads idempotent repository seed data. Production
-  data is entered through the authenticated book API. Bulk import and
-  production review creation are out of scope.
+- **DEPLOY-4:** Keep samples local. Verify the bot-owned `reading` schema and
+  scoped roles before applying Bookfall support migrations alongside it;
+  neither an import nor a sync job is required.
 - **DEPLOY-5:** Keep credentials and local environment files out of version
-  control. Scope database URLs, `SECRET_KEY_BASE`, admin credentials, frontend
-  origin, and frontend API configuration separately to Preview and Production.
+  control. Scope production runtime values to Production only; keep
+  migration, and admin provisioning credentials in their trusted jobs.
 - **DEPLOY-6:** Verify login rate limiting before production. Resolve
-  backend/frontend readiness findings before publishing either environment.
+  backend/frontend readiness findings before sharing the production site.
 
 ### Environment baseline: observed versus proposed
 
@@ -52,26 +84,30 @@ Observed repository configuration (backend rewritten in Express/TypeScript on
 2026-12-02; the Rails-era details below are historical):
 
 - [Root package.json](../package.json) includes `pg` for production and
-  `better-sqlite3` for local/test; the cache is the `cache_entries` table.
+  `better-sqlite3` for local/test; the cache is `bookfall_cache_entries`.
 - [Database setup](../src/server/db/index.ts) uses one production Postgres
   pool (`DB_POOL_MAX`, `idleTimeoutMillis: 60000`) from `DATABASE_URL`; the
   cache table lives in that primary database.
-- No Dockerfile or Vercel configuration exists. Express serves the Vite SPA
-  from `dist/client/` when built; `dist/server/` contains the compiled server.
+- [`vercel.json`](../vercel.json) and [`api/index.ts`](../api/index.ts)
+  configure a static SPA and API function, subject to hosted verification.
+  Express serves the Vite SPA from `dist/client/` locally when built;
+  `dist/server/` contains the compiled server.
 - Runtime and framework baselines belong to the child specifications.
   Historical validation is preserved in their TASKS documents.
 
 Proposed, not provisioned or verified by this document:
 
-- Express packaging for Vercel (native Node.js function exporting the app, or
-  a container) listening on `$PORT` with no migration on boot. Verify how the
-  platform packages and serves the SPA build before choosing an architecture.
-- A root-project deployment with Neon Marketplace integration connected to the API.
+- One root-project deployment with restricted access to the bot's Neon database.
 - Environment variables: `DATABASE_URL`, `DATABASE_URL_UNPOOLED`,
   `SECRET_KEY_BASE`, `DB_POOL_MAX`, `FRONTEND_ORIGIN`,
   `ADMIN_USERNAME` and `ADMIN_PASSWORD`. The SPA currently uses same-origin API paths.
   Integration-provided names and the need for each variable must be confirmed.
-- Migration workflow on production/staging pushes, with seeds only for staging.
+- Production support-table migrations with no hosted seeding.
+
+The [Vercel deployment guide](VERCEL_DEPLOYMENT.md) records current platform
+references, the static-SPA/Node-function packaging, and manual bootstrap
+procedures. Function packaging and routing require Vercel validation; proxy
+trust and deployment automation remain unresolved.
 
 No evidence of live Vercel projects, Neon branches, or deployed environments
 is inferred from configuration or historical local Postgres checks.
@@ -82,10 +118,11 @@ is inferred from configuration or historical local Postgres checks.
   lifecycles and passed required local and end-to-end checks.
 - The backend deployment boots locally with `PORT` and a disposable
   Postgres `DATABASE_URL`; `/up` returns HTTP 200.
-- Staging and production deployments succeed. Each frontend renders records
-  from its matching API/database environment, with no cross-environment access.
-- Migration workflows succeed and `db:migrate:status` shows migrations up
-  in each environment; staging seed loading is idempotent.
+- The production deployment renders the approved bot records without copying
+  them. No sample data appears, and Previews get no database access.
+- Migration workflows succeed and `npm run migrate` reports applied migrations
+  or that the database is up to date. Verify starts, finishes and admin CRUD
+  on the shared canonical table with disposable local data.
 - Deployment, migration, configuration, verification, update, and rollback
   procedures are documented, and relevant logs show no genuine failures.
 - No provisioning, deployment, commit, push, or publication occurs without
@@ -96,7 +133,8 @@ is inferred from configuration or historical local Postgres checks.
 - Confirm current Vercel Express/Node.js function (or container) support and configuration schema.
 - Confirm Neon integration variables, pooled/unpooled behavior, and secret
   delivery to migration workflows.
-- Choose the staging branch, stable application aliases, and CORS origins.
+- Choose the production domain and exact CORS origin.
+- Confirm club approval for the public fields until Discord-linked access is available.
 - Confirm same-origin routing and SPA fallback behavior on the chosen platform.
 - Define deployment rollback and migration failure recovery before execution.
 - Revalidate historical dependency findings during final readiness.
@@ -112,6 +150,8 @@ is inferred from configuration or historical local Postgres checks.
   the Node.js runtime instead of Rails. No deployment approval is implied.
 - 2026-12-02: Consolidate client and server into one root package; production
   Express serves the React SPA. Platform deployment remains undecided.
+- 2026-12-02: Use one production Vercel site and keep sample seeds local.
+  This replaces the earlier staging proposal and does not authorize deployment.
 
 ### Learning resources
 
@@ -120,6 +160,9 @@ is inferred from configuration or historical local Postgres checks.
 - [Neon documentation](https://neon.com/docs)
 
 ## Backend specification
+
+The following lifecycle records describe the pre-bot backend. Where they
+conflict, the [current integration contract](#current-bot-integration-contract) takes precedence.
 
 ### Scope and ownership
 
@@ -139,7 +182,7 @@ the implementation stack changed. Rails-specific wording in this document
 `generates_token_for`) describes the original implementation and is mapped to
 its replacement in [Express/TypeScript rewrite](#expresstypescript-rewrite).
 
-The accepted [shared timeline layout](SPEC.md#book-event-timeline-layout-plan)
+The accepted [shared timeline layout](SPEC.md#reading-event-timeline-layout-plan)
 replaces event-count pagination and the proportional-gap/slider design.
 This SPEC owns the API/data requirements used by the
 [frontend](SPEC.md#frontend-specification); the shared layout owns cross-app layout rules.
@@ -224,7 +267,7 @@ and Rails mapping are recorded in the structural schema below.
   Existing START rank wins (otherwise an existing FINISH rank); reuse it for
   both events on replay, date edits and newly added completion, even if that
   creates a collision. No cycling, global reshuffle or reserved reading span.
-  Frontend spill/stack handles collisions; frontend tie-order refinement remains.
+  Frontend stacking handles collisions; frontend tie-order refinement remains.
 - The shared layout uses the display term FINISHED; the selected stored event
   type is FINISH. Define API/display mapping explicitly. Rails reserves `type`
   for single-table inheritance; retain the requested name with an explicit
@@ -257,7 +300,7 @@ and Rails mapping are recorded in the structural schema below.
 
 #### BACKEND-5: Integration and deterministic data
 
-- Idempotent staging seeds create Books only: a year of mostly completed
+- Idempotent local development seeds create Books only: a year of mostly completed
   books with reviews, an in-progress book, overlapping reading spans, and
   same-day start/finish.
   Matching uses title/author/started_at, never fixture IDs; existing matches
@@ -343,7 +386,7 @@ Preserved without change: all routes, response and error schemas, validation
 rules (including the 400/422 distinction), 30-day UTC spans, 24-hour pinned
 revisions with 410 recovery, randomized rank policy, incremental sync with
 captured bound and checkpoint, 10 logins/IP/3 minutes with `Retry-After: 180`,
-Books-only idempotent seeds and public event detail. Staging seeds now live in
+Books-only idempotent seeds and public event detail. Sample seeds now live in
 `src/server/seeds/books.ts` instead of `db/seeds/books.yml`.
 
 Known differences: the Rails `/up` health response is a plain `OK` body;
@@ -729,6 +772,9 @@ cases remain listed; no expected-red exception applies to final completion.
 
 ## Frontend specification
 
+The current UI follows the [bot integration contract](#current-bot-integration-contract)
+for routes, field visibility and admin actions; the historical layout work follows.
+
 ### Scope and ownership
 
 Subproject ID: **FRONTEND**. Give bookclub members one shared timeline of
@@ -736,7 +782,7 @@ every reading record, conveying reading duration visually.
 [Roadmap](ROADMAP.md#frontend-roadmap) and [tasks](TASKS.md#frontend-tasks) track its independent Stage 1
 restart. [Deployment](SPEC.md#deployment-specification) follows completion of both apps.
 
-The accepted [shared timeline layout](SPEC.md#book-event-timeline-layout-plan)
+The accepted [shared timeline layout](SPEC.md#reading-event-timeline-layout-plan)
 is the canonical layout reference. It replaces the proportional bottom-to-top
 gap formula, pixels-per-day slider, and event-count pagination; no slider is
 planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contract.
@@ -819,7 +865,7 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   below a 768px timeline width, and up to 152px wide by 84px tall at and
   above it. Reduce widths as needed to fit at least four columns. Select the largest
   `N` satisfying `N * column_width + label_width <= viewport_width`.
-  Half-label gutters permit edge spill; center remaining width in margins.
+  Half-label gutters surround the columns; center remaining width in margins.
 - Resolve label dimensions, gaps, padding, long-text handling, supported
   minimum viewport, and behavior when four columns do not fit before Stage 2.
   No horizontal overflow is an acceptance requirement, not a reason to
@@ -836,17 +882,15 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
   even across date spans. Reserve label rectangles, not full reading spans.
 - Resolve each date/type region as a pure function of its events and `N`,
   ordered by ascending `start_rank`. Resolve collisions for either type.
-- A colliding pair may spill half a label width outward from its base column
-  only if the overlapped neighbor halves are free; otherwise stack vertically
-  without a fixed stack limit. Check padding and edge gutters too.
+- Stack colliding labels vertically in their base column without a fixed stack
+  limit, keeping each reading's START and FINISHED labels aligned.
 - Different types can share a column on one day. Different dates occupy
-  different rows and cannot collide. Pair alignment refers to base columns;
-  collision offsets may differ per event.
+  different rows and cannot collide.
 - Resizing recalculates placement deterministically for the same revision.
   Require nonintersecting rectangles and all label edges within the viewport.
 - Neutral dotted reading lines extend upward from START and downward from FINISHED,
   behind the cards. Pair by book identity, using actual rendered positions
-  including collision offsets and month headings. Reads lasting at most
+  including stacked rows and month headings. Reads lasting at most
   14 elapsed days connect seamlessly, including exactly 14 days; longer reads
   have separate fading tails. Unloaded counterparts also use fading tails
   until both events are available. Recalculate after pagination and resizing.
@@ -950,7 +994,7 @@ audit evidence; review compatible remediation before expanding dependencies.
   review display, and that public views do not call admin-only book routes.
 - FRONTEND-2/3: geometry tests at all four column counts and immediately
   below thresholds; empty/single/both-type days; dense same-type collisions,
-  occupied neighbors, edge spill, long labels, narrow screens, and resize.
+  occupied neighbors, stacked edge columns, long labels, narrow screens, and resize.
   Measure rectangles for no overlap and no horizontal overflow.
 - FRONTEND-4: executable integration tests prove complete date loading,
   empty-span advancement, terminal behavior, stable loaded-span heights,
@@ -998,6 +1042,8 @@ audit evidence; review compatible remediation before expanding dependencies.
   lookup through paginated timeline data remains a Stage 2 design item.
 - 2026-12-02: User requested non-interactive START labels and public review
   text for FINISHED details, superseding the earlier review-display exclusion.
+- 2026-12-02: User requested vertically aligned START and FINISHED labels;
+  stack same-column collisions instead of spilling them horizontally.
 - 2026-10-25: User selected `miss-micros-magick-wheel` as the frontend visual
   design reference. FRONTEND-7 records its dark palette, monospace-led type,
   rounded outlined panels, restrained book imagery, responsive/accessibility
@@ -1006,7 +1052,7 @@ audit evidence; review compatible remediation before expanding dependencies.
   reference styling remains the visual basis rather than a dark-only mandate.
 - [Vite documentation](https://vite.dev/guide/), [React Learn](https://react.dev/learn).
 
-## Book event timeline layout plan
+## Reading event timeline layout plan
 
 ### Authority and ownership
 
@@ -1030,7 +1076,7 @@ If none is unused across both groups, randomly choose among ranks with the
 lowest combined event count. For unfinished books, consider only STARTs.
 Reuse the existing START rank (otherwise FINISH rank) for both events, even
 after date edits or adding completion. No cycling or automatic reshuffle.
-Frontend spill/stack handles overflow; equal-rank tie order remains to refine.
+Frontend stacking handles overflow; equal-rank tie order remains to refine.
 Timestamps are stored in UTC and calendar-day grouping also uses UTC.
 Earlier rank assumptions do not override this approved allocation policy.
 
@@ -1075,6 +1121,9 @@ fixed breakpoint set of column counts, which guarantees non-overlap but
 requires an allocator over both label intervals.
 
 ### Decisions made
+
+The 2026-12-02 alignment decision supersedes the horizontal-spill portions of
+this historical plan: colliding labels now stack in their shared base column.
 
 - Vertical scale is a per-date row model, not a fixed pixels-per-day.
   Each calendar day is one row. Row height: one label height if the date

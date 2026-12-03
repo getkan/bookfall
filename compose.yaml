@@ -1,0 +1,59 @@
+name: bookfall-local
+
+x-app: &app
+  image: bookfall-local-dev:latest
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  working_dir: /workspace
+  volumes:
+    - ./src:/workspace/src:ro,z
+    - ./public:/workspace/public:ro,z
+    - ./test:/workspace/test:ro,z
+    - ./index.html:/workspace/index.html:ro,z
+    - ./vite.config.mjs:/workspace/vite.config.mjs:ro,z
+
+services:
+  postgres:
+    image: docker.io/library/postgres:17
+    environment:
+      POSTGRES_DB: bookfall
+      POSTGRES_USER: bookfall
+      POSTGRES_PASSWORD: ${BOOKFALL_POSTGRES_PASSWORD:?Set BOOKFALL_POSTGRES_PASSWORD in a private env file}
+    ports:
+      - "127.0.0.1:55432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./dev/compose/reading.sql:/docker-entrypoint-initdb.d/10-reading.sql:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U bookfall -d bookfall"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  api:
+    <<: *app
+    environment:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://bookfall:${BOOKFALL_POSTGRES_PASSWORD}@postgres:5432/bookfall
+      DATABASE_URL_UNPOOLED: postgresql://bookfall:${BOOKFALL_POSTGRES_PASSWORD}@postgres:5432/bookfall
+      FRONTEND_ORIGIN: http://localhost:3100
+    command: sh -c "npm run migrate && exec npm run dev"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:3101:3001"
+
+  client:
+    <<: *app
+    environment:
+      BOOKFALL_API_PROXY_TARGET: http://api:3001
+    command: npm run dev:client -- --host 0.0.0.0
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:3100:3000"
+
+volumes:
+  postgres-data:

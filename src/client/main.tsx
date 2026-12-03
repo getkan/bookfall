@@ -30,7 +30,7 @@ export function App() {
   if (path === "/") return <Home />;
 
   const detail = /^\/timeline\/([^/]+)\/?$/.exec(path);
-  const admin = /^\/admin(?:\/book\/([^/]+))?\/?$/.exec(path);
+  const admin = /^\/admin(?:\/reading\/([^/]+))?\/?$/.exec(path);
   const isTimeline = path.replace(/\/$/, "") === "/timeline";
 
   return (
@@ -52,7 +52,7 @@ export function App() {
       <main id="main" className="flex-1">
         {isTimeline ? <Timeline /> :
           detail ? <EventDetail key={detail[1]} id={detail[1]} /> :
-            admin ? <Admin bookId={admin[1]} token={token} setToken={setToken} /> :
+            admin ? <Admin readingId={admin[1]} token={token} setToken={setToken} /> :
               <section className={`${content} flex flex-col items-start gap-6 py-16`}><p className={eyebrow}>404 / NOT FOUND</p><h1 className="text-5xl font-bold tracking-tighter">Page not found.</h1><a className="link" href="/" onClick={link}>Return home</a></section>}
       </main>
     </div>

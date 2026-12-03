@@ -17,7 +17,9 @@ but this document authorizes no parallel implementation or stage transitions.
 | --- | --- | --- | --- | --- | --- |
 | BACKEND | [Express/TypeScript data and revision-pinned timeline API](ROADMAP.md#backend-roadmap) | Stage 4: review and handoff | Rewrite merged into `main`; prior SQLite/PostgreSQL acceptance recorded | Current root SQLite gate; deployment tracked separately | No deployment approval implied |
 | FRONTEND | [Calendar-row timeline and collision-safe rendering](ROADMAP.md#frontend-roadmap) | Historical Stage 1; implementation subsequently requested | Root gate and focused Firefox checks passed; full browser acceptance remains open | Shared layout; backend API contract and implementation | Resolve remaining acceptance gaps |
-| DEPLOY | Staging and production deployment | Stage 1: deferred | Blocked | BACKEND and FRONTEND completed, including Stage 4 | Begin deployment planning after both complete |
+| DEPLOY | Production-only Vercel deployment on the bot database | Local packaging selected | Empty Vercel project created; hosted validation and launch blocked | Database access, proxy trust, production acceptance | Approve remaining provisioning and deployment separately |
+| READING | Canonical bot readings, admin CRUD and private Discord IDs | Implemented locally | Local PostgreSQL 17 tests passed; hosted validation pending | Owner-approved database privileges | See [current contract](SPEC.md#current-bot-integration-contract) |
+| MEMBER-ACCESS | Require an authorized Discord-linked account to view the timeline and event API | Future | Not implemented | Account linking, authorization and session policy | Design before enabling |
 
 The backend and frontend sections below retain their detailed scope and
 historical evidence. The table is not an independent source of approval.
@@ -30,8 +32,8 @@ Evidence and checkpoints: [Deployment TASKS](TASKS.md#deployment-tasks).
 #### Stage 1: Understanding the problem
 
 - Begin only after BACKEND and FRONTEND complete.
-- Confirm Vercel/Neon feasibility, environment isolation, staging branch and
-  aliases, migration permissions, update and rollback requirements.
+- Confirm Vercel/Neon feasibility, production domain, bot database privileges,
+  publication rules, and update and rollback requirements.
 - Exit: deployment constraints, measurable acceptance, and platform decisions
   are explicit; blockers are resolved.
 - Approval: not granted. Stop for DEPLOY Stage 2 approval.
@@ -72,6 +74,18 @@ completed feature lifecycles from that foundation.
 
 ### Change record
 
+- 2026-12-03: Added an explicit, local Podman Compose PostgreSQL sample seed
+  with verified container identity and idempotent inserts. Hosted seeds remain
+  prohibited; Docker Compose seeding is not supported by this command.
+- 2026-12-02: Added and locally validated a Compose suite for PostgreSQL, the
+  API, and Vite. Hosted Vercel acceptance remains separate.
+- 2026-12-02: Selected static Vite output and one Node.js API function in an
+  owner-managed Vercel project. Local configuration is present; hosted
+  validation, resource provisioning and deployment remain outstanding.
+- 2026-12-02: Revised [the deployment guide](VERCEL_DEPLOYMENT.md) to replace
+  the initial two-project proposal with one production Vercel site. Sample
+  seeds are for local development only. The later READING decision uses the
+  bot's `reading` rows directly instead of importing them. No resources were provisioned.
 - 2026-10-24: Restart requirements planning with separate BACKEND and FRONTEND
   lifecycles; defer DEPLOY until both are complete. Preserve foundation history.
 - 2026-10-24: Replace the event-count/proportional-gap/slider plan with the
@@ -252,6 +266,9 @@ deterministic, collision-safe labels and continuous revision-consistent
 loading, public BookEvent details, authenticated admin book management, and a
 visual design adapted from the selected reference project.
 [SPEC](SPEC.md#frontend-specification) owns requirements; [TASKS](TASKS.md#frontend-tasks) owns evidence/checkpoints.
+
+The 2026-12-02 alignment change replaces horizontal collision spill with
+same-column stacking; book-specific connector rules are unchanged.
 
 The user subsequently requested implementation and consolidation into the
 root package. The current root `npm run check` passes. Firefox checks cover the

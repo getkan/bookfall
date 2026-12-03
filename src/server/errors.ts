@@ -3,6 +3,8 @@ export type ErrorCode =
   | "forbidden"
   | "not_found"
   | "validation_failed"
+  | "precondition_required"
+  | "stale_reading"
   | "invalid_parameters"
   | "invalid_timestamp"
   | "invalid_cursor"

@@ -23,7 +23,7 @@ function passwordSalt(digest: string): string {
 }
 
 export async function findUserByUsername(db: Executor, username: string): Promise<AuthUser | undefined> {
-  const row = await db.selectFrom("users").selectAll().where("username", "=", username).executeTakeFirst();
+  const row = await db.selectFrom("bookfall_users").selectAll().where("username", "=", username).executeTakeFirst();
   return row && { ...row, is_admin: Boolean(row.is_admin) };
 }
 
@@ -48,7 +48,7 @@ export async function userForToken(
   if (!payload || typeof payload.uid !== "number" || typeof payload.exp !== "number" || payload.exp <= now) {
     return undefined;
   }
-  const row = await db.selectFrom("users").selectAll().where("id", "=", payload.uid).executeTakeFirst();
+  const row = await db.selectFrom("bookfall_users").selectAll().where("id", "=", payload.uid).executeTakeFirst();
   if (!row || passwordSalt(row.password_digest) !== payload.salt) return undefined;
   return { ...row, is_admin: Boolean(row.is_admin) };
 }

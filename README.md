@@ -12,20 +12,20 @@ finished each book they have read.
   icons. The animation respects reduced-motion settings.
 - The timeline uses calendar-day rows with fixed-size event labels. Empty
   days have uniform height; event types and collision stacking can expand a
-  day's row. Rank-based columns keep event pairs associated, with spill/stack
-  resolution to prevent label overlap. Month and year headings separate
+  day's row. Rank-based columns keep event pairs aligned, stacking collisions
+  to prevent label overlap. Month and year headings separate
   months without horizontal rules. Scroll down for older records or up for
   newer records. There is no pixels-per-day slider.
 - Reading pairs have neutral dotted connectors; readings up to two weeks
   connect continuously and longer reads fade at each end. Event cards are
   larger on desktop while retaining their mobile size. Each card keeps its
-  full UTC date on a separate line from the reader name.
+  full UTC date on a separate line from the title.
 - The timeline header links home through the Bookfall wordmark and falling-book
   icon and shows the Started/Finished legend instead of a timeline link.
   Other non-landing pages keep their timeline link. No page renders a shared footer.
 - The site uses an Express/TypeScript backend and a React SPA. Express serves
-  the built frontend. Deployment is to be confirmed during deployment planning
-  (see [Express on Vercel](https://vercel.com/docs/frameworks/backend/express)).
+  the built frontend locally. Vercel packaging is present but hosted behavior
+  remains to be verified (see the [deployment guide](docs/VERCEL_DEPLOYMENT.md)).
 
 Product details, including the accepted timeline layout, are recorded in the
 [specification](docs/SPEC.md).
@@ -36,7 +36,8 @@ Product details, including the accepted timeline layout, are recorded in the
 - Frontend: Vite, React 19.3.0, TypeScript, Tailwind CSS v4
 - Databases: SQLite for local development and test; PostgreSQL (Neon via
   Vercel) in production, read from `DATABASE_URL`. Timeline revisions and
-  login counters use a database-backed `cache_entries` table.
+  login counters use `bookfall_cache_entries`. The bot's `reading` is the
+  only catalog: starts, finishes and admin changes all use the same rows.
 
 ## Requirements
 
@@ -64,7 +65,7 @@ Run these commands from the repository root:
 npm install
 # Only if .env does not already exist:
 cp .env.example .env
-npm run migrate
+npm run dev:setup
 npm run dev
 ```
 
@@ -85,12 +86,99 @@ and are not used automatically. To reuse an existing database or configuration,
 back it up and explicitly configure the root `.env` to point to it or migrate
 the data safely. Never commit local credentials or SQLite files.
 
-To populate a fresh local database with the sample reading history:
+`dev:setup` creates the local SQLite equivalent of the bot schema, Bookfall
+support tables, and 20 sample readings. Run `npm run migrate` instead for an
+empty catalog. `npm run db:seed` adds missing samples later. Both seed paths
+refuse PostgreSQL, hosted Vercel execution, and non-development environments.
+Neither command creates an admin. Old Bookfall `books` rows are not copied,
+overwritten, or deleted; they are no longer the timeline's data source.
+
+### Local Compose suite
+
+The [Compose configuration](compose.yaml) runs PostgreSQL 17, the API, and
+Vite separately. It is local development only, not a Vercel emulator. Docker
+Compose or Podman with `podman-compose`, Node 22's container image, and the
+PostgreSQL 17 image are required. The commands below use `podman-compose`;
+Docker users can replace it with `docker compose`.
+
+Create a private password file once (do not replace it while the database
+volume exists):
 
 ```sh
-npm run db:seed
-npm run book-events:sync
+mkdir -p .bookfall-local
+(umask 077; set -C; printf 'BOOKFALL_POSTGRES_PASSWORD=%s\n' "$(openssl rand -hex 24)" > .bookfall-local/compose.env)
 ```
+
+Use the generated hexadecimal password: the Compose API connection URL uses
+it directly. Never put production credentials or a production database URL in
+this file. Start the suite:
+
+```sh
+podman-compose --env-file .bookfall-local/compose.env up --build -d
+podman-compose --env-file .bookfall-local/compose.env ps
+```
+
+The frontend is <http://localhost:3100>, the API is
+<http://localhost:3101>, and PostgreSQL listens only on `127.0.0.1:55432`.
+The existing local SQLite site on ports 3000/3001 is unchanged. The database
+volume persists across ordinary `down` and `up` commands. Its bot-shaped
+`reading` table starts empty. The schema initialization runs only for a new volume.
+API startup applies Bookfall migrations after PostgreSQL initialization.
+
+For sample readings on the local **Podman** suite, run from the repository root:
+
+```sh
+npm run db:seed:compose
+```
+
+This explicit command verifies the local Compose PostgreSQL container and
+project directory, then connects through its Unix socket. It ignores
+`DATABASE_URL`, refuses Vercel and non-development environments, and does not
+support Docker Compose. It inserts missing samples without changing existing
+matches; a conflicting open reading causes the whole seed to fail. It does not
+create an admin. The ordinary `db:seed` and `dev:setup` commands still refuse
+PostgreSQL. Never run any seed command in production.
+
+To create an initial local admin, enter credentials interactively:
+
+```sh
+read -r -p "Admin username: " ADMIN_USERNAME
+read -r -s -p "Admin password: " ADMIN_PASSWORD
+printf '\n'
+export ADMIN_USERNAME ADMIN_PASSWORD
+podman-compose --env-file .bookfall-local/compose.env exec -e ADMIN_USERNAME -e ADMIN_PASSWORD api npm run admin:provision
+unset ADMIN_USERNAME ADMIN_PASSWORD
+```
+
+Then sign in at `/admin` and create synthetic readings. Provisioning fails if
+an admin already exists; it does not reset a password. Source changes under
+`src/`, `public/`, and the Vite config are mounted into the containers.
+Rebuild after dependency changes. The bot schema mirror is shared with the
+PostgreSQL test fixture and must be kept aligned with the bot's schema.
+
+Run the PostgreSQL server tests from the host against this disposable database:
+
+```sh
+(
+  set -a
+  . ./.bookfall-local/compose.env
+  set +a
+  TEST_DATABASE_URL="postgresql://bookfall:${BOOKFALL_POSTGRES_PASSWORD}@127.0.0.1:55432/bookfall" \
+    npm run test:server -- --no-file-parallelism
+)
+```
+
+The tests create and remove separate schemas; they do not erase the Compose
+application data. Never use these instructions with a production database.
+
+To stop the suite without deleting its data:
+
+```sh
+podman-compose --env-file .bookfall-local/compose.env down
+```
+
+Do not use `down -v` unless you intend to delete the local database volume.
+This suite does not use or alter the separate PostgreSQL test container.
 
 For a single production-style process, build both parts and start Express:
 
@@ -114,13 +202,14 @@ npm run admin:provision
 
 Provisioning is explicit and one-time: it fails if an admin already exists or
 the username is taken, and never replaces passwords or promotes existing users.
-It is not run at server boot or by staging seeds.
+It is not run at server boot or by the local sample seed command.
 Open `/admin` to sign in and manage books. If a signed-out visitor opens an
 add or edit URL, the app replaces that history entry with the sign-in page
 so the Back button can return to the preceding page.
-Book edits preserve untouched ratings and reviews, even when the API omits
-those fields for an unfinished book. Selecting the start date as a new finish
-date uses the existing UTC start time rather than an earlier midnight.
+Creating a reading requires its Discord owner's numeric ID; the owner is
+fixed after creation. Editing sends only changed fields. A stale save or
+delete returns a conflict rather than overwriting a recent Discord completion.
+Deletion removes the actual bot record, not a local display copy.
 
 `POST /login` returns a password-bound bearer token valid for 12 hours.
 Changing the password revokes existing tokens; book requests check the current
@@ -149,63 +238,29 @@ Run login first to capture the bearer token, then create the disposable sample
 book before its read/update/delete requests. The delete request targets that
 sample's returned ID. Timeline requests are public; send continuation requests
 only when the preceding named response has a non-null `next_cursor`.
-Book and timeline requests support the documented success/error statuses.
-Book edits update existing associated event dates without replacing their IDs
-or ranks; clearing completion removes the FINISH event, and deletion removes
-the Book and its events atomically. New events remain the responsibility of sync.
-Create missing events after seeding or book changes with:
+Admins use `GET/POST /readings` and `GET/PATCH/DELETE /readings/:id`.
+POST and PATCH accept `{"reading": {...}}`. Send `If-Match: "<version>"`
+on PATCH and DELETE using the version in the authenticated response. Missing
+preconditions return 428; changed rows and duplicate open titles return 409.
+IDs are strings so PostgreSQL BIGINTs survive a browser round trip.
 
-```sh
-npm run book-events:sync
-```
+### Public reading events
 
-The first run processes all Books; subsequent runs use an inclusive updated_at
-checkpoint and a captured run-start bound. Event writes and checkpoint updates
-are atomic; failed runs log/raise and retain the prior watermark for retry.
-The task records status, counts, times and sanitized failure class in
-`task_checkpoints` under `book_events_sync`. Run one sync at a time; advanced
-concurrent-write/overlap coordination remains deferred.
-
-New books receive a random rank in 1..12 unused by STARTs on their UTC start
-day and FINISHes on their UTC finish day. When all ranks are occupied, choose
-randomly among the least-used ranks across those groups. Both events share the
-rank; existing ranks survive edits, added completion and reruns. Frontend
-spill/stack handles collisions. Unfinished books consider only the start day.
-Every sync also publishes a fresh timeline revision, including no-op runs so
-hard deletions are reflected. Event reconciliation, cache publication
-and successful checkpoint advancement commit in one primary-database transaction.
-Publication failure rolls all three back; older pinned revisions stay usable.
-External invocation scheduling remains deployment work.
-
-### Public book events and cache refresh
-
-`GET /book-events` returns 30-day UTC spans with timeline bounds, revision and
+`GET /reading_events` returns `reading_events` in 30-day UTC spans with bounds, revision and
 next_cursor. Use one of `after`, `before` (full timestamp with timezone), or
 the returned opaque `cursor`; do not combine them. Each day is returned whole,
 including dense dates. Empty spans still advance until next_cursor is null.
 
-Events join Books for title, author, nullable opaque user_id, nullable rating,
-and review (null for unfinished books). START labels are not links; FINISHED
-labels link to details that show any completed-book review. The public API
-returns reviews for completed books, including their START events. User
-credentials are never included. There is no User join because Books.user_id
-is a string placeholder, not a foreign key.
+Each `reading` yields `<id>-start` and, when finished, `<id>-finish`. Both
+share a stable layout rank. `GET /reading_events/:id` returns `reading_event`.
+Neither public endpoint nor the snapshot cache includes the Discord owner or
+free-text review. Ratings and format appear on finish events. Discord-linked
+authorization to view the timeline is planned, not implemented.
 
-Serialized revisions are immutable for up to 24 hours; pinned cursors retain
-their original event and Book values after edits or refresh. Missing/expired
-revisions return 410 revision_expired and require an explicit initial restart.
-Initial requests build a revision if the current one is unavailable.
-
-After sync or Book edits/deletions, publish updated committed data explicitly:
-
-```sh
-npm run book-events:refresh-cache
-```
-
-Refresh preserves older available revisions and does not advance the sync
-checkpoint. Development and production use the shared database-backed cache,
-so the task publishes to the running API process. Cache write failures raise;
-there is no successful empty-data fallback.
+Fresh requests see bot and admin changes without an import or sync command.
+Signed pagination cursors pin an immutable snapshot for up to 24 hours;
+expired revisions return 410 and the client restarts. The optional
+`npm run reading_events:refresh` warms the same public snapshot.
 
 ## Validation
 
@@ -213,9 +268,14 @@ there is no successful empty-data fallback.
 npm run check   # both typechecks, lint, tests and production build
 ```
 
-To run the backend suite against a disposable PostgreSQL database, set
-`TEST_DATABASE_URL` (the test schema is dropped and recreated) and run
+To run the backend suite against a **disposable local PostgreSQL database**, set
+`TEST_DATABASE_URL` to a loopback URL without query parameters and run
 `npm run test:server -- --no-file-parallelism`.
+The helper creates and removes uniquely named test schemas; never target a
+production database. Tests use synthetic records and do not modify the
+database's existing application schema. The default tests use isolated SQLite.
+PostgreSQL migrations keep their bookkeeping in the connection's current schema,
+even when another schema has Bookfall migration tables.
 
 ```sh
 npm run test:client
@@ -227,35 +287,20 @@ npm run build
 
 ## Planning documents
 
+See the [Vercel deployment guide](docs/VERCEL_DEPLOYMENT.md) for the single
+production site and the shared bot database. The guide
+covers packaging, database ownership, verification, releases, and rollback.
+Vercel packaging is present; hosted acceptance remains pending.
+
 The unified [SPEC](docs/SPEC.md), [ROADMAP](docs/ROADMAP.md) and
 [TASKS](docs/TASKS.md) cover the backend, frontend and deployment.
 
-The backend was rewritten from Rails to Express/TypeScript with the same HTTP
-contract and merged into `main` (see the [ROADMAP](docs/ROADMAP.md#backend-roadmap)).
-The React SPA and Express API now share the root package. The planning documents
-retain historical stage and acceptance records. Backend timeline pagination,
-explicit cache publication, sync event projection and completed-book reviews
-in timeline events are implemented. Timeline event reviews remain null for
-unfinished books.
-`npm run db:seed` idempotently creates staging Books only; it creates no
-users or BookEvents (run `npm run book-events:sync` afterward). The sample
-records cover December 2025 through December 2026, with mostly completed books,
-review text, and examples lasting two weeks ("Fourteen Days of Light"), one
-week ("A Week by the Sea"), one day ("One Day, One Journey"), and the same
-day ("A Small Constellation"). Dotted timeline lines connect reads of two
-weeks or less; longer reads have fading ends. Existing matching books are
-never updated, and records from
-older fixture sets are not automatically removed or replaced.
 Direct-browser CORS permits only `FRONTEND_ORIGIN`, including Authorization and
 JSON preflights for GET/POST/PATCH/DELETE/OPTIONS/HEAD, without cookie credentials.
 Set an exact HTTP(S) origin without a path, trailing slash or wildcard; production
 requires it, while development/test default to `http://localhost:3000`.
 Invalid values stop application boot. Restart the API after changing this setting.
 CORS does not replace admin authentication.
-The current root gate passed with 61 server tests on SQLite and 30 client
-tests. The earlier 58-test backend rewrite also passed on disposable
-PostgreSQL 17; that database was not used for the current gate. See the
-[validation records](docs/TASKS.md#root-package-and-review-fixes).
 
 ## Learning resources
 
