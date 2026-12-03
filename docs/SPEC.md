@@ -37,6 +37,50 @@ does not connect to the bot's live database or emulate Vercel.
   conflicts. Fixtures are never run against hosted databases. See
   [the README](../README.md) for the live API and development workflow.
 
+## Future Discord integration
+
+The next major feature is planned, not implemented or authorized for
+implementation. The current public event API and admin-only reading management
+contract above remain in effect until this feature is implemented.
+
+- Provide a login page where people can create an account or sign in to an
+  existing account. Discord OAuth is the preferred approach if feasible;
+  Bookfall could create an account on a user's first Discord sign-in. A user
+  can create an account only if a reading in the database belongs to their
+  Discord ID; Discord server membership is not required. Once an account is
+  created, deleting the user's last reading does not remove their access.
+- Restrict the timeline to authenticated users, including the event data and
+  detail API used to display it. Provide a sign-out option that invalidates
+  the session. Automatically sign out after 30 minutes of inactivity or
+  after a maximum of 8 hours, whichever comes first.
+- Show user names on both START and FINISH timeline cards. Let users set or
+  change their Bookfall display name; use their Discord username when no
+  Bookfall display name is set, including for readers who have not signed in.
+- Provide a page where users can edit their own information, including their
+  Bookfall display name; no other editable profile fields are requested now.
+- Let users view their current and finished books and edit or delete their own
+  books. Editable fields are title, author, review, start date and end date.
+  Deleting a book deletes its shared bot reading record. Enforce ownership
+  on the server, not just in the interface.
+- Keep the existing admin login separate. Convert the admin area to user
+  management, including the ability to remove a user.
+
+Discord OAuth can provide a signed-in user's Discord ID and username using
+the `identify` scope. Bookfall would match the ID to the reading owner and
+manage its own sessions and ownership checks. Names for existing readers who
+have not signed in may require the existing bot or another resolution
+approach; handling an unavailable Discord username remains to be decided.
+
+References: [Discord OAuth2](https://docs.discord.com/developers/topics/oauth2)
+and [Discord user API](https://docs.discord.com/developers/resources/user).
+For session design, see the
+[OWASP session management guidance](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html).
+
+Before implementation, decide what removing a user does to their readings and
+whether it prevents future sign-in. Design Discord username resolution for
+readers who have not signed in, account linking and unavailable-name handling.
+Preserve existing data privacy and concurrency protections.
+
 ## Deployment specification
 
 ### Scope and document ownership

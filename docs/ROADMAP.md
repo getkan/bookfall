@@ -19,10 +19,24 @@ but this document authorizes no parallel implementation or stage transitions.
 | FRONTEND | [Calendar-row timeline and collision-safe rendering](ROADMAP.md#frontend-roadmap) | Historical Stage 1; implementation subsequently requested | Root gate and focused Firefox checks passed; full browser acceptance remains open | Shared layout; backend API contract and implementation | Resolve remaining acceptance gaps |
 | DEPLOY | Production-only Vercel deployment on the bot database | Local packaging selected | Vercel project created, support tables migrated, initial admin provisioned; hosted validation and launch blocked | Proxy trust, hosted login, production acceptance | Approve remaining provisioning and deployment separately |
 | READING | Canonical bot readings, admin CRUD and private Discord IDs | Implemented locally | Local PostgreSQL 17 tests passed; hosted validation pending | Owner-approved database privileges | See [current contract](SPEC.md#current-bot-integration-contract) |
-| MEMBER-ACCESS | Require an authorized Discord-linked account to view the timeline and event API | Future | Not implemented | Account linking, authorization and session policy | Design before enabling |
+| MEMBER-ACCESS | Discord sign-in, authenticated timeline, reader names and personal book management | Next major feature; future | Not implemented | Identity linking, access and session policy, shared-reading ownership | Resolve design before implementation |
 
 The backend and frontend sections below retain their detailed scope and
 historical evidence. The table is not an independent source of approval.
+
+### Future Discord integration
+
+The next major feature covers account creation and sign-in, preferably using
+Discord OAuth for users with a matching reading; an authenticated timeline
+and sign-out with 30-minute inactivity and 8-hour maximum session limits;
+reader names on START and FINISH
+cards with editable Bookfall display names and a Discord username fallback;
+a page for users to edit their information; and viewing, editing and deleting
+one's own current and finished books. The separate admin login will support
+user management. Existing users retain access after deleting their last book.
+See the [future requirements](SPEC.md#future-discord-integration) and
+[open tasks](TASKS.md#future-discord-integration). This is documentation only:
+design decisions and implementation remain open.
 
 ### DEPLOY lifecycle
 

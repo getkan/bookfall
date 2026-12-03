@@ -104,6 +104,30 @@ This document combines the deployment, backend and frontend records. Dated lifec
   rows load without horizontal overflow or console errors. Full browser
   acceptance remains outstanding.
 
+## Future Discord integration
+
+Requested as the next major feature; not implemented. These are planning
+topics, not authorization to begin implementation:
+
+- Determine Discord OAuth feasibility and design account creation, sign-in,
+  account linking and sign-out. Enforce the selected 30-minute inactivity and
+  8-hour maximum session limits and the matching-reading rule for account
+  creation; existing users retain access after deleting their last reading.
+- Design authentication enforcement for the timeline and its event and
+  detail APIs, including the transition from current public access.
+- Design editable Bookfall display names and the Discord username fallback
+  for START and FINISH cards, including existing readings with unresolved
+  owners and readers who have not signed in.
+- Design the profile page for editing the Bookfall display name.
+- Design the personal current/finished books view and server-enforced
+  ownership for the requested fields and shared-record deletion.
+- Design admin user management, including user removal, its effect on
+  readings and whether a removed user can sign in again.
+- Plan privacy, concurrency, migration and validation for the agreed design.
+
+See the [future requirements](SPEC.md#future-discord-integration) and
+[roadmap](ROADMAP.md#future-discord-integration).
+
 ## Deployment tasks
 
 ### Current scope and approval
