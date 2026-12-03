@@ -1,0 +1,74 @@
+/*
+ * Small component classes built from the utility combinations that repeat
+ * across getkan projects: outlined rounded panels, floating panel titles,
+ * bordered hover buttons and muted divider rows. All are composable with
+ * normal utilities.
+ */
+@layer components {
+  /* Outlined, rounded panel. */
+  .panel {
+    @apply border-offwhite bg-screen relative flex flex-col gap-4 rounded-lg border-2 p-4 sm:p-8;
+  }
+
+  /* Label that sits on the top edge of a .panel. */
+  .panel-title {
+    @apply bg-background absolute -top-4 left-4 flex flex-nowrap items-center gap-2 rounded-4xl px-4 text-xl font-bold whitespace-nowrap sm:-top-6 sm:text-2xl;
+  }
+
+  .btn {
+    @apply border-offwhite bg-background hover:bg-highlight-dark focus-visible:bg-highlight-dark inline-flex w-fit items-center gap-2 rounded-lg border-2 px-3 py-2 font-bold disabled:opacity-50;
+  }
+
+  .btn-danger {
+    @apply border-danger text-danger;
+  }
+
+  .field {
+    @apply flex flex-col gap-1;
+  }
+
+  .label {
+    @apply text-highlight-light text-sm font-bold;
+  }
+
+  .input {
+    @apply border-offwhite bg-screen placeholder:text-highlight-light w-full rounded-lg border-2 px-3 py-2;
+  }
+
+  .input[aria-invalid="true"] {
+    @apply border-danger;
+  }
+
+  .hint {
+    @apply text-highlight-light text-sm;
+  }
+
+  /* Muted row separated by a bottom rule, e.g. list items with trailing metadata. */
+  .row {
+    @apply border-highlight-dark flex flex-wrap items-baseline gap-x-3 border-b-2 pb-2 text-lg;
+  }
+
+  .row-meta {
+    @apply text-highlight-light tabular-nums;
+  }
+
+  .badge {
+    @apply border-highlight-dark text-highlight-light inline-flex items-center rounded-lg border-2 px-2 text-sm;
+  }
+
+  .link {
+    @apply underline underline-offset-4 hover:text-highlight-light;
+  }
+
+  .alert {
+    @apply border-highlight-light rounded-lg border-2 p-3;
+  }
+
+  .alert-danger {
+    @apply border-danger text-danger;
+  }
+
+  .alert-success {
+    @apply border-success text-success;
+  }
+}

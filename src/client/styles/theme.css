@@ -1,0 +1,97 @@
+/*
+ * Design tokens shared by getkan projects (miss-micros-magick-wheel,
+ * m-m-m-w, MysticTypeWriter). The five original colors keep their names so
+ * existing `bg-background`, `text-offwhite`, `border-highlight-dark` ... classes
+ * work unchanged. They now resolve through CSS variables, so a light theme can
+ * swap the palette without touching markup.
+ */
+
+:root {
+  color-scheme: dark;
+  --gk-background: #0b0e14;
+  --gk-screen: #050a0f;
+  --gk-offwhite: #f5f5f5;
+  --gk-highlight-dark: #1f2937;
+  --gk-highlight-light: #9ca3af;
+  --gk-danger: #f87171;
+  --gk-success: #4ade80;
+  --gk-warning: #fbbf24;
+}
+
+/* Light palette: same roles, inverted. Follows the OS unless data-theme is set. */
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    color-scheme: light;
+    --gk-background: #f5f5f5;
+    --gk-screen: #ffffff;
+    --gk-offwhite: #0b0e14;
+    --gk-highlight-dark: #d1d5db;
+    --gk-highlight-light: #4b5563;
+    --gk-danger: #b91c1c;
+    --gk-success: #15803d;
+    --gk-warning: #a16207;
+  }
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --gk-background: #f5f5f5;
+  --gk-screen: #ffffff;
+  --gk-offwhite: #0b0e14;
+  --gk-highlight-dark: #d1d5db;
+  --gk-highlight-light: #4b5563;
+  --gk-danger: #b91c1c;
+  --gk-success: #15803d;
+  --gk-warning: #a16207;
+}
+
+@theme inline {
+  --color-background: var(--gk-background);
+  --color-screen: var(--gk-screen);
+  --color-offwhite: var(--gk-offwhite);
+  --color-highlight-dark: var(--gk-highlight-dark);
+  --color-highlight-light: var(--gk-highlight-light);
+  --color-danger: var(--gk-danger);
+  --color-success: var(--gk-success);
+  --color-warning: var(--gk-warning);
+}
+
+@theme {
+  /* The reference machines use "SF Mono Regular"; keep it first but fall back
+     to fonts that exist elsewhere. */
+  --font-mono: "SF Mono Regular", ui-monospace, "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --font-sans: var(--font-mono);
+
+  --animate-blink: blink 1.5s step-start infinite;
+  --animate-scroll: scroll 20s linear infinite;
+  --animate-fall: fall 10s linear infinite;
+
+  @keyframes blink {
+    0%,
+    75%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0;
+    }
+  }
+
+  @keyframes scroll {
+    from {
+      transform: translateY(0);
+    }
+    to {
+      transform: translateY(100%);
+    }
+  }
+
+  @keyframes fall {
+    from {
+      background-position: 0 0;
+    }
+    to {
+      background-position: 0 600px;
+    }
+  }
+}

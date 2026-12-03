@@ -1,0 +1,19 @@
+/* Theme, base, and components copied from getkan/getkan-css@77554ec. */
+@import "tailwindcss";
+@import "./styles/theme.css";
+@import "./styles/base.css";
+@import "./styles/components.css";
+
+@theme {
+  --color-reading-started: color-mix(in oklab, var(--gk-warning) 55%, var(--gk-highlight-light));
+  --color-reading-finished: color-mix(in oklab, var(--gk-success) 55%, var(--gk-highlight-light));
+}
+
+@theme inline {
+  --animate-bookfall: bookfall-drop var(--fall-duration) linear infinite;
+
+  @keyframes bookfall-drop {
+    from { transform: translateY(0); }
+    to { transform: translateY(calc(100% + var(--book-size))); }
+  }
+}

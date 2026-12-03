@@ -1,0 +1,5 @@
+{
+  "extends": "./tsconfig.server.json",
+  "compilerOptions": { "rootDir": "src/server", "noEmit": false },
+  "include": ["src/server"]
+}

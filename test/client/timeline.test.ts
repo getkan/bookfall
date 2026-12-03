@@ -1,0 +1,155 @@
+import { strict as assert } from "node:assert";
+import { test } from "node:test";
+import { calendarBoundary, geometry, initialTimelinePages, layoutDay, readingConnections, timelineDays, utcMonthStart } from "../../src/client/timeline.ts";
+import type { BookEvent, TimelinePage } from "../../src/client/api.ts";
+
+const event = (id: number, rank: number, type: BookEvent["type"] = "START"): BookEvent => ({
+  id, book_id: id, type, date: "2026-01-01T00:00:00Z", start_rank: rank,
+  user_id: null, title: `Book ${id}`, author: "Author", rating: null, review: null,
+});
+
+test("connects a reading pair through fourteen days, but fades longer and unloaded pairs", () => {
+  const start = { event: event(1, 1), x: 120, top: 1500, bottom: 1576 };
+  const finish = {
+    event: { ...event(2, 1, "FINISH"), book_id: 1, date: "2026-01-15T00:00:00Z" },
+    x: 190, top: 100, bottom: 176,
+  };
+  assert.deepEqual(readingConnections([start, finish], 1600), [{
+    bookId: 1, kind: "connected", from: { x: 120, y: 1500 }, to: { x: 190, y: 176 },
+  }]);
+  const longer = { ...finish, event: { ...finish.event, date: "2026-01-15T00:00:00.001Z" } };
+  const fading = readingConnections([start, longer], 1600);
+  assert.deepEqual(fading.map(({ kind }) => kind), ["started", "finished"]);
+  assert.ok(fading[0].to.y < fading[0].from.y);
+  assert.ok(fading[1].to.y > fading[1].from.y);
+  assert.ok(fading[0].to.y > fading[1].to.y, "long reads retain a gap between fading ends");
+  assert.equal(readingConnections([start], 1600)[0].kind, "started");
+  assert.equal(readingConnections([finish], 1600)[0].kind, "finished");
+  assert.deepEqual(readingConnections([start, { ...finish, event: { ...finish.event, book_id: 3 } }], 1600)
+    .map(({ kind }) => kind), ["started", "finished"], "never pair different books sharing a rank");
+});
+
+test("connects same-day collision offsets and clips fading tails at the loaded boundaries", () => {
+  const start = { event: event(1, 1), x: 100, top: 76, bottom: 152 };
+  const finish = { event: { ...event(2, 1, "FINISH"), book_id: 1 }, x: 170, top: 0, bottom: 76 };
+  const [connection] = readingConnections([start, finish], 152);
+  assert.deepEqual(connection.from, { x: 100, y: 76 });
+  assert.deepEqual(connection.to, { x: 170, y: 76 });
+  assert.equal(readingConnections([start], 152)[0].to.y, 0);
+  assert.equal(readingConnections([finish], 152)[0].to.y, 152);
+  assert.deepEqual(readingConnections([], 0), []);
+});
+
+test("marks the initial month, later months, and new years without marking other days", () => {
+  const first = "2026-12-02";
+  assert.deepEqual(calendarBoundary(first, first), { month: "December", year: "2026" });
+  assert.equal(calendarBoundary("2026-12-01", first), null);
+  assert.deepEqual(calendarBoundary("2026-11-30", first), { month: "November", year: "2026" });
+  assert.deepEqual(calendarBoundary("2026-01-31", first), { month: "January", year: "2026" });
+  assert.deepEqual(calendarBoundary("2025-12-31", first), { month: "December", year: "2025" });
+  assert.equal(calendarBoundary("2024-02-28", "2024-02-15"), null);
+  assert.deepEqual(calendarBoundary("2024-02-29", first), { month: "February", year: "2024" });
+});
+
+test("starts in the UTC month and fills empty dates around the initial pages", () => {
+  assert.equal(utcMonthStart(new Date("2027-01-01T00:15:00Z")), "2027-01-01");
+  assert.equal(utcMonthStart(new Date("2027-01-01T00:15:00+02:00")), "2026-12-01");
+  const page = (from: string | null, through: string | null): TimelinePage => ({
+    revision: "r", bounds: { first_date: "2026-01-01", last_date: "2026-12-02" },
+    span: from && through ? { from, through } : null, events: [], next_cursor: null,
+  });
+  const spans = (older: TimelinePage, newer: TimelinePage, month: string) =>
+    initialTimelinePages(older, newer, month).map((item) => item.span);
+  assert.deepEqual(spans(page("2026-11-01", "2026-11-30"), page("2026-12-01", "2026-12-02"), "2026-12-01"),
+    [{ from: "2026-11-01", through: "2026-11-30" }, { from: "2026-12-01", through: "2026-12-02" }]);
+  assert.deepEqual(spans(page("2026-11-03", "2026-12-02"), page(null, null), "2027-02-01"),
+    [{ from: "2026-11-03", through: "2026-12-02" }, { from: "2026-12-03", through: "2027-02-01" }]);
+  assert.deepEqual(spans(page(null, null), page("2026-01-15", "2026-02-13"), "2026-01-01"),
+    [{ from: "2026-01-01", through: "2026-01-14" }, { from: "2026-01-15", through: "2026-02-13" }]);
+  assert.deepEqual(spans(page(null, null), page(null, null), "2026-12-01"),
+    [{ from: "2026-12-01", through: "2026-12-01" }]);
+});
+
+test("orders dates newest first across page and year boundaries", () => {
+  const page = (from: string, through: string): TimelinePage => ({
+    revision: "r", bounds: { first_date: "2025-12-30", last_date: "2026-01-02" },
+    span: { from, through }, events: [], next_cursor: null,
+  });
+  assert.deepEqual(timelineDays([page("2025-12-30", "2025-12-31"), page("2026-01-01", "2026-01-02")]),
+    ["2026-01-02", "2026-01-01", "2025-12-31", "2025-12-30"]);
+});
+
+test("chooses only supported columns and fits narrow screens", () => {
+  assert.equal(geometry(716).columns, 4);
+  assert.equal(geometry(1087).columns, 4);
+  assert.equal(geometry(1088).columns, 6);
+  assert.equal(geometry(1400).columns, 8);
+  assert.equal(geometry(2024).columns, 12);
+  const narrow = geometry(320);
+  assert.equal(narrow.columns, 4);
+  assert.ok(narrow.columns * narrow.columnWidth + narrow.labelWidth <= 320);
+});
+
+test("keeps the existing mobile cards and reserves room for larger desktop cards", () => {
+  const pair = [event(1, 1, "FINISH"), event(2, 1)];
+  const mobile = geometry(360);
+  assert.ok(Math.abs(mobile.labelWidth - 360 * 140 / 716) < 0.001);
+  assert.equal(layoutDay(pair, mobile).height, 168);
+  assert.equal(layoutDay(pair, geometry(767)).height, 168);
+
+  const desktop = geometry(1100);
+  assert.ok(desktop.labelWidth > geometry(767).labelWidth);
+  const layout = layoutDay(pair, desktop);
+  assert.equal(layout.height, 184);
+  assert.equal(layout.items[1].y, 100, "desktop cards still leave a visible connector gap");
+});
+
+test("spills a pair when possible and stacks crowded events without intersection", () => {
+  const g = geometry(716);
+  const pair = layoutDay([event(1, 1), event(2, 5)], g);
+  assert.equal(pair.height, 76);
+  assert.deepEqual(pair.items.map((item) => item.x), [144, 284]);
+
+  const crowded = layoutDay([
+    event(1, 1), event(2, 5), event(3, 9), event(4, 2), event(5, 6),
+    event(6, 1, "FINISH"),
+  ], g);
+  assert.ok(crowded.height > 152);
+  for (const [i, a] of crowded.items.entries()) {
+    assert.ok(a.x >= 0 && a.x + g.labelWidth <= 716);
+    for (const b of crowded.items.slice(i + 1)) {
+      assert.ok(a.x + g.labelWidth <= b.x || b.x + g.labelWidth <= a.x ||
+        a.y + g.labelHeight <= b.y || b.y + g.labelHeight <= a.y);
+    }
+  }
+});
+
+test("empty days have one row and finish precedes start", () => {
+  const g = geometry(716);
+  assert.equal(layoutDay([], g).height, 76);
+  const result = layoutDay([event(1, 1), event(2, 1, "FINISH")], g);
+  assert.equal(result.height, 168);
+  assert.ok(result.items.find((item) => item.event.type === "FINISH")!.y <
+    result.items.find((item) => item.event.type === "START")!.y);
+  assert.equal(result.items.find((item) => item.event.type === "START")!.y -
+    (result.items.find((item) => item.event.type === "FINISH")!.y + 76), 16,
+  "same-day reads leave room for a visible dotted connector");
+});
+
+test("dense days remain deterministic, bounded and non-overlapping at every breakpoint", () => {
+  for (const width of [320, 767, 768, 1087, 1088, 1400, 2024]) {
+    const g = geometry(width);
+    const input = Array.from({ length: 60 }, (_, index) =>
+      event(index + 1, index % 12 + 1, index % 3 ? "START" : "FINISH"));
+    const result = layoutDay(input, g);
+    assert.deepEqual(result, layoutDay([...input].reverse(), g));
+    for (const [index, a] of result.items.entries()) {
+      assert.equal(a.column, a.event.start_rank % g.columns);
+      assert.ok(a.x >= -0.001 && a.x + g.labelWidth <= width + 0.001);
+      for (const b of result.items.slice(index + 1)) {
+        assert.ok(a.x + g.labelWidth <= b.x + 0.001 || b.x + g.labelWidth <= a.x + 0.001 ||
+          a.y + g.labelHeight <= b.y || b.y + g.labelHeight <= a.y);
+      }
+    }
+  }
+});

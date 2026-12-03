@@ -1,0 +1,47 @@
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    @apply font-mono antialiased;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-offwhite min-h-screen;
+  }
+
+  ::selection {
+    @apply bg-offwhite text-background;
+  }
+
+  /* Visible keyboard focus everywhere; mouse clicks stay quiet. */
+  :focus-visible {
+    @apply outline-offwhite outline-2 outline-offset-2;
+  }
+
+  button,
+  [role="button"],
+  summary {
+    @apply cursor-pointer;
+  }
+
+  :disabled {
+    @apply cursor-not-allowed;
+  }
+}
+
+/* Decorative motion must never be required to use a page. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}
