@@ -124,6 +124,13 @@ This document combines the deployment, backend and frontend records. Dated lifec
 Requested as the next major feature; not implemented. These are planning
 topics, not authorization to begin implementation:
 
+- **Stashed color prototype:** `timeline card colors for Discord integration`
+  (stash commit `250c9581b2aa3584dfd6dd8191c1c68eb87c0838`) contains the
+  outlined START and filled FINISHED styles, legend, tests and related docs.
+  Revisit it when implementing user-selected colors. The stash is local to
+  this clone; locate it with `git stash list` and apply it by commit ID.
+  Preserve this note if applying the stash conflicts with local changes.
+  Revalidate the prototype, including both themes and contrast, after applying.
 - Determine Discord OAuth feasibility and design account creation, sign-in,
   account linking and sign-out. Enforce the selected 30-minute inactivity and
   8-hour maximum session limits and the matching-reading rule for account
