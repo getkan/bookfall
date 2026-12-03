@@ -10,9 +10,9 @@
 }
 
 @theme inline {
-  --animate-bookfall: bookfall-drop var(--fall-duration) linear infinite;
+  --animate-miss-micros-bookfall: miss-micros-bookfall-drop var(--fall-duration) linear infinite;
 
-  @keyframes bookfall-drop {
+  @keyframes miss-micros-bookfall-drop {
     from { transform: translateY(0); }
     to { transform: translateY(calc(100% + var(--book-size))); }
   }

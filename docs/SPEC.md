@@ -1,6 +1,10 @@
-# Bookfall Spec
+# Miss Micros Bookfall Spec
 
 This document combines the deployment, backend and frontend records. Dated lifecycle notes and validation results are historical; they do not establish current acceptance or authorize deployment.
+
+The project is now named Miss Micros Bookfall. Existing database names,
+tables, migration history and signing namespace retain their Bookfall
+identifiers for compatibility.
 
 [Deployment specification](#deployment-specification) | [Backend specification](#backend-specification) | [Frontend specification](#frontend-specification) | [Reading event timeline layout plan](#reading-event-timeline-layout-plan)
 
@@ -8,8 +12,8 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 This contract supersedes the older Books, persisted event projection, and
 import designs recorded below. PostgreSQL's bot-owned `reading` is canonical;
-Bookfall writes no second catalog. Bot schema changes stay with the bot.
-Bookfall creates only prefixed auth, cache and migration tables alongside it.
+The app writes no second catalog. Bot schema changes stay with the bot.
+It creates only prefixed auth, cache and migration tables alongside it.
 Local SQLite models the same reading shape for development and tests.
 PostgreSQL migration bookkeeping is scoped to the connection's current schema,
 so unrelated schemas do not interfere.
@@ -45,7 +49,7 @@ contract above remain in effect until this feature is implemented.
 
 - Provide a login page where people can create an account or sign in to an
   existing account. Discord OAuth is the preferred approach if feasible;
-  Bookfall could create an account on a user's first Discord sign-in. A user
+  The app could create an account on a user's first Discord sign-in. A user
   can create an account only if a reading in the database belongs to their
   Discord ID; Discord server membership is not required. Once an account is
   created, deleting the user's last reading does not remove their access.
@@ -54,9 +58,9 @@ contract above remain in effect until this feature is implemented.
   the session. Automatically sign out after 30 minutes of inactivity or
   after a maximum of 8 hours, whichever comes first.
 - Show user names on both START and FINISH timeline cards. Let users set or
-  change their Bookfall display name; use their Discord username when no
-  Bookfall display name is set, including for readers who have not signed in.
-- Provide a page where users can edit their Bookfall display name and choose
+  change their app display name; use their Discord username when no
+  app display name is set, including for readers who have not signed in.
+- Provide a page where users can edit their app display name and choose
   their timeline card background color and text color.
 - Use the user's chosen card color for both START and FINISHED cards: START
   is outlined with an unfilled background, while FINISHED is filled with that
@@ -70,7 +74,7 @@ contract above remain in effect until this feature is implemented.
   management, including the ability to remove a user.
 
 Discord OAuth can provide a signed-in user's Discord ID and username using
-the `identify` scope. Bookfall would match the ID to the reading owner and
+the `identify` scope. The app would match the ID to the reading owner and
 manage its own sessions and ownership checks. Names for existing readers who
 have not signed in may require the existing bot or another resolution
 approach; handling an unavailable Discord username remains to be decided.

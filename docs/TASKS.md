@@ -1,11 +1,21 @@
-# Bookfall Tasks
+# Miss Micros Bookfall Tasks
 
 This document combines the deployment, backend and frontend records. Dated lifecycle notes and validation results are historical; they do not establish current acceptance or authorize deployment.
+
+The project was renamed Miss Micros Bookfall; historical entries and existing
+database identifiers retain the former Bookfall name.
 
 [Deployment tasks](#deployment-tasks) | [Backend tasks](#backend-tasks) | [Frontend tasks](#frontend-tasks)
 
 ## Current local validation
 
+- **Project rename (2026-12-03):** Renamed the GitHub repository, package,
+  visible branding and Compose project to Miss Micros Bookfall. Existing
+  database names, volume, migration history and signing namespace are
+  unchanged. `env -u TEST_DATABASE_URL npm run check` passed with 71 server
+  tests, 45 client tests and three PostgreSQL-only skips. Chromium checked
+  branding and navigation at 320px, 360px, 375px, 640px and 1100px. The
+  checkout move and Compose project switch remain pending.
 - **React Router migration (2026-12-03):** Replaced custom route matching
   and navigation with React Router. Focused route and component tests passed;
   Chromium checked keyboard navigation, detail links, scroll reset, Back,
@@ -153,10 +163,10 @@ topics, not authorization to begin implementation:
   creation; existing users retain access after deleting their last reading.
 - Design authentication enforcement for the timeline and its event and
   detail APIs, including the transition from current public access.
-- Design editable Bookfall display names and the Discord username fallback
+- Design editable app display names and the Discord username fallback
   for START and FINISH cards, including existing readings with unresolved
   owners and readers who have not signed in.
-- Design the profile page for editing the Bookfall display name and selecting
+- Design the profile page for editing the app display name and selecting
   card background and text colors. Apply the same user color to outlined
   START and filled FINISHED cards; retain readable status labels.
 - Decide default colors, contrast validation and status legend changes for

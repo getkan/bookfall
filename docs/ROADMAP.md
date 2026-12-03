@@ -1,6 +1,9 @@
-# Bookfall Roadmap
+# Miss Micros Bookfall Roadmap
 
 This document combines the deployment, backend and frontend records. Dated lifecycle notes and validation results are historical; they do not establish current acceptance or authorize deployment.
+
+The project was renamed Miss Micros Bookfall; historical entries and existing
+database identifiers retain the former Bookfall name.
 
 [Deployment roadmap](#deployment-roadmap) | [Backend roadmap](#backend-roadmap) | [Frontend roadmap](#frontend-roadmap)
 
@@ -29,7 +32,7 @@ historical evidence. The table is not an independent source of approval.
 The next major feature covers account creation and sign-in, preferably using
 Discord OAuth for users with a matching reading; an authenticated timeline
 and sign-out with 30-minute inactivity and 8-hour maximum session limits;
-reader names on START and FINISH cards with editable Bookfall display names
+reader names on START and FINISH cards with editable app display names
 and a Discord username fallback; user-selected card and text colors, with
 outlined START and filled FINISHED cards; a page for users to edit their
 information; and viewing, editing and deleting one's own current and finished
@@ -287,7 +290,7 @@ same-column stacking; book-specific connector rules are unchanged.
 Decorative reading lines are hidden below the 640px small-screen breakpoint.
 The user also requested public reviews and formats on finished-book details;
 review text remains excluded from start details and timeline snapshots.
-All non-landing pages share the timeline's Bookfall wordmark and icon header.
+All non-landing pages share the timeline's Miss Micros Bookfall wordmark and icon header.
 Initial gaps to distant readings load in 30-day batches. Virtualizing
 off-screen rows remains future work for long scrolling sessions.
 

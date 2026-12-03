@@ -60,7 +60,7 @@ export function Admin({ readingId, token, setToken }: Props) {
 
   return (
     <section className={`${content} pt-16 pb-24`}>
-      <p className={eyebrow}>BOOKFALL / ADMIN</p>
+      <p className={eyebrow}>MISS MICROS BOOKFALL / ADMIN</p>
       <div className="mt-5 mb-9 flex items-center justify-between gap-5"><h1 className="text-[clamp(36px,5vw,60px)] leading-tight font-bold tracking-tighter">{token ? readingId ? readingId === "add" ? "Add a book." : "Edit book." : "Manage books." : "Sign in."}</h1>
         {token && <button className="link" onClick={() => { setToken(null); setMessage(null); void navigate("/admin"); }}>Sign out</button>}</div>
       {message && <p className="alert alert-danger mb-6" role="alert">{message}</p>}

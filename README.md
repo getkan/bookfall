@@ -1,13 +1,14 @@
-# Bookfall
+# Miss Micros Bookfall
 
-Bookfall is a web page that shows when the members of our bookclub started and
-finished each book they have read.
+Miss Micros Bookfall is a web page that shows when the members of our bookclub
+started and finished each book they have read. The project was formerly named
+Bookfall; existing database identifiers retain that name.
 
 ## Goals
 
 - The timeline displays when each book was started and finished, opening at
   the current UTC month with newer dates above older dates.
-- The standalone landing page has no header. It centers the Bookfall
+- The standalone landing page has no header. It centers the Miss Micros Bookfall
   introduction and timeline link over three depth layers of falling book
   icons. The animation respects reduced-motion settings.
 - The timeline uses calendar-day rows with fixed-size event labels. Empty
@@ -20,7 +21,7 @@ finished each book they have read.
   connect continuously and longer reads fade at each end. Event cards are
   larger on desktop while retaining their mobile size. Each card keeps its
   full UTC date on a separate line from the title.
-- The timeline header links home through the Bookfall wordmark and falling-book
+- The timeline header links home through the Miss Micros Bookfall wordmark and falling-book
   icon and shows the Started/Finished legend instead of a timeline link.
   Other non-landing pages keep their timeline link. No page renders a shared footer.
 - The site uses an Express/TypeScript backend and a React SPA. Express serves
@@ -30,7 +31,7 @@ finished each book they have read.
 Product details, including the accepted timeline layout, are recorded in the
 [specification](docs/SPEC.md).
 For a guided explanation of the React implementation, see
-[Learning React through Bookfall](docs/REACT_GUIDE.md).
+[Learning React through Miss Micros Bookfall](docs/REACT_GUIDE.md).
 
 ## Stack
 
@@ -54,8 +55,8 @@ For a guided explanation of the React implementation, see
 - `src/server/`: Express API, database, migrations, seeds and CLI.
 - `test/client/` and `test/server/`: client unit and server integration tests.
 - `public/` and `index.html`: SPA static files and entry point.
-  The [falling-book SVG](public/bookfall.svg) is the site favicon, served at
-  `/bookfall.svg`.
+  The [falling-book SVG](public/miss-micros-bookfall.svg) is the site favicon,
+  served at `/miss-micros-bookfall.svg`.
 - `dist/client/` and `dist/server/`: generated production artifacts.
 - One root `package.json`, lockfile and dependency installation serve both.
 
@@ -88,7 +89,7 @@ and are not used automatically. To reuse an existing database or configuration,
 back it up and explicitly configure the root `.env` to point to it or migrate
 the data safely. Never commit local credentials or SQLite files.
 
-`dev:setup` creates the local SQLite equivalent of the bot schema, Bookfall
+`dev:setup` creates the local SQLite equivalent of the bot schema, the app's
 support tables, and 20 sample readings. Run `npm run migrate` instead for an
 empty catalog. `npm run db:seed` adds missing samples later. Both seed paths
 refuse PostgreSQL, hosted Vercel execution, and non-development environments.
@@ -113,19 +114,36 @@ mkdir -p .bookfall-local
 
 Use the generated hexadecimal password: the Compose API connection URL uses
 it directly. Never put production credentials or a production database URL in
-this file. Start the suite:
+this file.
+
+The Compose project is now `miss-micros-bookfall-local`. It deliberately uses
+the existing `bookfall-local_postgres-data` volume, PostgreSQL database and user.
+After moving an existing checkout, stop the old project without removing its
+volume before starting the renamed project:
 
 ```sh
+podman-compose --env-file .bookfall-local/compose.env -p bookfall-local down
+```
+
+For a new installation, or to ensure the external volume exists, create it
+without replacing an existing one. Then start the suite:
+
+```sh
+podman volume create --ignore bookfall-local_postgres-data
 podman-compose --env-file .bookfall-local/compose.env up --build -d
 podman-compose --env-file .bookfall-local/compose.env ps
 ```
+
+Docker users can use `docker volume create bookfall-local_postgres-data`
+instead. Do not remove the volume when switching projects: it holds the
+existing local database.
 
 The frontend is <http://localhost:3100>, the API is
 <http://localhost:3101>, and PostgreSQL listens only on `127.0.0.1:55432`.
 The existing local SQLite site on ports 3000/3001 is unchanged. The database
 volume persists across ordinary `down` and `up` commands. Its bot-shaped
 `reading` table starts empty. The schema initialization runs only for a new volume.
-API startup applies Bookfall migrations after PostgreSQL initialization.
+API startup applies the app's migrations after PostgreSQL initialization.
 
 For sample readings on the local **Podman** suite, run from the repository root:
 

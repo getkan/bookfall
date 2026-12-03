@@ -20,7 +20,7 @@ describe("Compose PostgreSQL seed safety", () => {
 
   it("uses only the verified local Compose container and its PostgreSQL socket", () => {
     const labels = {
-      "com.docker.compose.project": "bookfall-local",
+      "com.docker.compose.project": "miss-micros-bookfall-local",
       "com.docker.compose.service": "postgres",
       "com.docker.compose.project.working_dir": process.cwd(),
     };
@@ -30,6 +30,7 @@ describe("Compose PostgreSQL seed safety", () => {
 
     expect(seedComposeDatabase({ DATABASE_URL: "postgresql://production.invalid/database" })).toBe(20);
     expect(mocks.spawn).toHaveBeenCalledTimes(2);
+    expect(mocks.spawn.mock.calls[0]![1]).toContain("miss-micros-bookfall-local_postgres_1");
     const [executable, args, options] = mocks.spawn.mock.calls[1]!;
     expect(executable).toBe("podman");
     expect(args).toEqual([
@@ -43,7 +44,7 @@ describe("Compose PostgreSQL seed safety", () => {
     mocks.spawn.mockReturnValueOnce({
       status: 0,
       stdout: `true\ndocker.io/library/postgres:17\n${JSON.stringify({
-        "com.docker.compose.project": "bookfall-local",
+        "com.docker.compose.project": "miss-micros-bookfall-local",
         "com.docker.compose.service": "postgres",
         "com.docker.compose.project.working_dir": "/other/project",
       })}\n${containerId}\n`,
@@ -61,7 +62,7 @@ describe("Compose PostgreSQL seed safety", () => {
 
   it("reports PostgreSQL failures and invalid results", () => {
     const labels = {
-      "com.docker.compose.project": "bookfall-local",
+      "com.docker.compose.project": "miss-micros-bookfall-local",
       "com.docker.compose.service": "postgres",
       "com.docker.compose.project.working_dir": process.cwd(),
     };

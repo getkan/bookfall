@@ -20,7 +20,7 @@ describe("public timeline navigation", () => {
   it.each(["/timeline", "/timeline/"])("shows the legend in the header without the intro or timeline link on %s", (path) => {
     const html = renderPath(path);
     const header = html.match(/<header.*?<\/header>/)?.[0];
-    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
+    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Miss Micros Bookfall<img[^>]*src="\/miss-micros-bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
     expect(header).toContain("STARTED");
     expect(header).toContain("FINISHED");
     expect(header).not.toContain('href="/timeline"');
@@ -33,15 +33,15 @@ describe("public timeline navigation", () => {
   it("uses the timeline branding and keeps the timeline navigation link on a details page", () => {
     const html = renderPath("/timeline/7");
     const header = html.match(/<header.*?<\/header>/)?.[0];
-    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
+    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Miss Micros Bookfall<img[^>]*src="\/miss-micros-bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
     expect(header).toContain('href="/timeline"');
     expect(header).not.toContain("STARTED");
-    expect(html).not.toContain("motion-safe:animate-bookfall");
+    expect(html).not.toContain("motion-safe:animate-miss-micros-bookfall");
   });
 
   it.each(["/admin", "/missing"])("uses the same branding on %s", (path) => {
     const header = renderPath(path).match(/<header.*?<\/header>/)?.[0];
-    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Bookfall<img[^>]*src="\/bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
+    expect(header).toMatch(/<a[^>]*href="\/"[^>]*>Miss Micros Bookfall<img[^>]*src="\/miss-micros-bookfall\.svg"[^>]*alt=""[^>]*><\/a>/);
     expect(header).toContain('href="/timeline"');
   });
 
@@ -59,12 +59,16 @@ describe("public timeline navigation", () => {
     const html = renderPath("/");
     const main = html.match(/<main.*?<\/main>/)?.[0];
     expect(html).not.toContain("<header");
-    expect(main).toMatch(/<h1[^>]*>Bookfall/);
+    expect(main).toMatch(/<h1[^>]*>Miss Micros Bookfall/);
     expect(main).toMatch(/<a[^>]*href="\/timeline"[^>]*>Explore the timeline/);
-    const icons = Array.from(main?.matchAll(/<img[^>]*src="\/bookfall\.svg"[^>]*>/g) ?? []);
+    const icons = Array.from(main?.matchAll(/<img[^>]*src="\/miss-micros-bookfall\.svg"[^>]*>/g) ?? []);
     expect(icons.length).toBeGreaterThan(1);
     for (const [icon] of icons) expect(icon).toContain('alt=""');
     expect(main).not.toContain("<button");
+  });
+
+  it("uses the renamed brand in the admin area", () => {
+    expect(renderPath("/admin")).toContain("MISS MICROS BOOKFALL / ADMIN");
   });
 
   it.each(["/", "/timeline", "/timeline/7", "/admin", "/missing"])("omits the shared footer on %s", (path) => {

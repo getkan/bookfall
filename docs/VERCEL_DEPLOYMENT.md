@@ -1,9 +1,12 @@
-# Deploy Bookfall to Vercel
+# Deploy Miss Micros Bookfall to Vercel
 
-This guide covers one production Bookfall site on Vercel. Its reading data
+This guide covers one production Miss Micros Bookfall site on Vercel. Its reading data
 comes directly from the Discord bot's `reading` table.
 Sample books are for local development only. This guide does not create
 resources, run database commands, or deploy anything.
+
+The existing Vercel project remains named `bookfall`; renaming the GitHub
+repository does not rename or redeploy that project.
 
 The recommendations below were checked against the linked official
 documentation on 2026-12-02. The repository includes Vercel packaging, but
@@ -341,7 +344,7 @@ curl -fsS "$SITE/up"
 curl -fsS "$SITE/reading_events"
 curl -i "$SITE/readings"
 curl -I "$SITE/timeline"
-curl -I "$SITE/bookfall.svg"
+curl -I "$SITE/miss-micros-bookfall.svg"
 ```
 
 Expected: `/up` returns `OK`; events return a JSON revision/span envelope;

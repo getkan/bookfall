@@ -1,7 +1,7 @@
-name: bookfall-local
+name: miss-micros-bookfall-local
 
 x-app: &app
-  image: bookfall-local-dev:latest
+  image: miss-micros-bookfall-local-dev:latest
   build:
     context: .
     dockerfile: Dockerfile.dev
@@ -48,7 +48,7 @@ services:
   client:
     <<: *app
     environment:
-      BOOKFALL_API_PROXY_TARGET: http://api:3001
+      MISS_MICROS_BOOKFALL_API_PROXY_TARGET: http://api:3001
     command: npm run dev:client -- --host 0.0.0.0
     depends_on:
       - api
@@ -57,3 +57,5 @@ services:
 
 volumes:
   postgres-data:
+    external: true
+    name: bookfall-local_postgres-data

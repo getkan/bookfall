@@ -1,6 +1,7 @@
-# Learning React through Bookfall
+# Learning React through Miss Micros Bookfall
 
-This guide explains the current React implementation using Bookfall's own code.
+This guide explains the current React implementation using Miss Micros
+Bookfall's own code.
 It describes what the code does and the tradeoffs it creates; it does not claim
 to reconstruct the original reason for every decision. The user-selected card
 colors in the [future requirements](SPEC.md#future-discord-integration) are
@@ -9,8 +10,9 @@ not implemented. A separate prototype is stashed as noted in
 
 ## 1. The application starts with one React root
 
-Bookfall uses React 19, React Router, TypeScript, Vite and Tailwind CSS. Its client is a
-single-page application (SPA): React updates the page as the user navigates.
+Miss Micros Bookfall uses React 19, React Router, TypeScript, Vite and Tailwind
+CSS. Its client is a single-page application (SPA): React updates the page as
+the user navigates.
 Express supplies the API; React runs in the browser.
 
 1. [index.html](../index.html) contains `<div id="root"></div>` and loads
@@ -27,7 +29,7 @@ element. The browser ultimately displays the DOM that React creates.
 an extra time in development, so cleanup must be safe to repeat.
 
 **Tradeoff:** React Router adds a dependency but handles route matching and
-browser history. Bookfall remains a client-rendered SPA, not a server-rendered
+browser history. The project remains a client-rendered SPA, not a server-rendered
 React application.
 
 ## 2. Components and props
@@ -36,7 +38,7 @@ Follow [app.tsx](../src/client/app.tsx), then
 [pages.tsx](../src/client/pages.tsx) and [event.tsx](../src/client/event.tsx).
 [home.tsx](../src/client/home.tsx) and
 [siteHeader.tsx](../src/client/siteHeader.tsx) use the shared
-[bookfallMark.tsx](../src/client/bookfallMark.tsx) component:
+[brandMark.tsx](../src/client/brandMark.tsx) component:
 
 ```text
 App

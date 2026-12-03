@@ -7,7 +7,7 @@ export default defineConfig({
   server: {
     proxy: Object.fromEntries(
       ["/login", "/readings", "/reading_events", "/up"].map((path) => [
-        path, process.env.BOOKFALL_API_PROXY_TARGET || "http://localhost:3001",
+        path, process.env.MISS_MICROS_BOOKFALL_API_PROXY_TARGET || process.env.BOOKFALL_API_PROXY_TARGET || "http://localhost:3001",
       ]),
     ),
   },

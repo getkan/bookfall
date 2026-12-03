@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { BookfallMark } from "./bookfallMark.tsx";
+import { BrandMark } from "./brandMark.tsx";
 
 const bookLayers = [
   {
@@ -23,17 +23,17 @@ export function Home() {
         {bookLayers.map(({ classes, lanes }) => (
           <div className={`absolute inset-0 ${classes}`} key={classes}>
             {lanes.map(([left, phase]) => (
-              <div key={left} className="motion-safe:animate-bookfall absolute inset-y-0 w-(--book-size) -translate-x-1/2"
+              <div key={left} className="motion-safe:animate-miss-micros-bookfall absolute inset-y-0 w-(--book-size) -translate-x-1/2"
                 style={{ left: `${left}%`, animationDelay: `-${phase}s` }}>
-                <img className="absolute bottom-full w-full" src="/bookfall.svg" width={160} height={160} alt="" />
+                <img className="absolute bottom-full w-full" src="/miss-micros-bookfall.svg" width={160} height={160} alt="" />
               </div>
             ))}
           </div>
         ))}
       </div>
-      <section className="panel bg-background w-full max-w-200 gap-2 pt-6 sm:pt-8" aria-labelledby="bookfall-heading">
-        <h1 id="bookfall-heading" className="panel-title sm:text-3xl">
-          <BookfallMark iconClassName="size-8 sm:size-9" />
+      <section className="panel bg-background w-full max-w-200 gap-2 pt-6 sm:pt-8" aria-labelledby="miss-micros-bookfall-heading">
+        <h1 id="miss-micros-bookfall-heading" className="panel-title text-sm sm:text-3xl">
+          <BrandMark iconClassName="size-6 sm:size-9" />
         </h1>
         <p className="leading-relaxed sm:text-lg">A timeline of the books we started, we finished, and all the time in between.</p>
         <Link className="link mt-3 ml-auto inline-flex items-center gap-2 rounded-sm p-2 text-sm focus-visible:outline-solid sm:text-base" to="/timeline">Explore the timeline <span className="text-xl" aria-hidden="true">→</span></Link>

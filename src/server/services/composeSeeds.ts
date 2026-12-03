@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { localReadings } from "../seeds/readings.js";
 import type { SeedReading } from "../seeds/readings.js";
 
-const container = "bookfall-local_postgres_1";
+const container = "miss-micros-bookfall-local_postgres_1";
 const projectRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 export function composeSeedSql(readings: SeedReading[], schema: string): string {
@@ -64,7 +64,7 @@ export function seedComposeDatabase(env: NodeJS.ProcessEnv): number {
   if (
     inspected.length !== 4 || inspected[0] !== "true" || inspected[1] !== "docker.io/library/postgres:17" ||
     !/^[a-f0-9]{64}$/.test(inspected[3] ?? "") ||
-    !isRecord(labels) || labels["com.docker.compose.project"] !== "bookfall-local" ||
+    !isRecord(labels) || labels["com.docker.compose.project"] !== "miss-micros-bookfall-local" ||
     labels["com.docker.compose.service"] !== "postgres" ||
     typeof labels["com.docker.compose.project.working_dir"] !== "string" ||
     !existsSync(labels["com.docker.compose.project.working_dir"]) ||
