@@ -7,7 +7,7 @@ const label = "absolute z-1 flex flex-col gap-0.5 overflow-hidden rounded-lg bor
 
 export function ReadingLines({ connections }: { connections: ReadingConnection[] }) {
   const prefix = useId();
-  return <svg className="text-highlight-light pointer-events-none absolute inset-0 size-full overflow-hidden" aria-hidden="true" focusable="false">
+  return <svg className="text-highlight-light pointer-events-none absolute inset-0 hidden size-full overflow-hidden sm:block" aria-hidden="true" focusable="false">
     {connections.map(({ readingId, kind, from, to }) => {
       const id = `${prefix}-${readingId}-${kind}`;
       const middle = (from.y + to.y) / 2;

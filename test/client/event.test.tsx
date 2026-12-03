@@ -27,6 +27,14 @@ describe("timeline records", () => {
     expect(faded.match(/stop-color="currentColor"/g)).toHaveLength(4);
   });
 
+  it("hides the decorative reading lines on phone-sized screens", () => {
+    const html = renderToStaticMarkup(<ReadingLines connections={[{
+      readingId: "4", kind: "connected", from: { x: 100, y: 200 }, to: { x: 100, y: 100 },
+    }]} />);
+    expect(html).toMatch(/<svg class="[^"]*\bhidden\b[^"]*\bsm:block\b/);
+    expect(html).toContain("<path ");
+  });
+
   it("links only finished events", () => {
     const start = renderToStaticMarkup(<EventLabel event={{ ...event, type: "START" }} x={0} y={0} width={140} height={76} onClick={() => {}} />);
     const finish = renderToStaticMarkup(<EventLabel event={event} x={0} y={0} width={140} height={76} onClick={() => {}} />);

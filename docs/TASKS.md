@@ -6,6 +6,11 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Phone timeline lines (2026-12-02):** Decorative reading lines are hidden
+  below 640px. The focused component test and Chromium checks at 320px, 639px,
+  640px and 1100px passed with synthetic readings. `env -u TEST_DATABASE_URL
+  npm run check` passed with 71 server tests, 39 client tests and three
+  PostgreSQL-only skips.
 - **Initial timeline gaps (2026-12-02):** Empty gaps to distant initial
   event pages now load in 30-day batches. Focused tests cover bounded initial
   rendering and continuous dates in both directions. Chromium checked

@@ -934,7 +934,8 @@ planned. [Backend SPEC](SPEC.md#backend-specification) owns the shared API contr
 - Resizing recalculates placement deterministically for the same revision.
   Require nonintersecting rectangles and all label edges within the viewport.
 - Neutral dotted reading lines extend upward from START and downward from FINISHED,
-  behind the cards. Pair by book identity, using actual rendered positions
+  behind the cards. Hide these decorative lines below 640px viewport width;
+  show them at 640px and above. Pair by book identity, using actual rendered positions
   including stacked rows and month headings. Reads lasting at most
   14 elapsed days connect seamlessly, including exactly 14 days; longer reads
   have separate fading tails. Unloaded counterparts also use fading tails
