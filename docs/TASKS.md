@@ -6,11 +6,19 @@ This document combines the deployment, backend and frontend records. Dated lifec
 
 ## Current local validation
 
+- **Production support tables (2026-12-02):** With user and owner approval,
+  applied `001_bookfall_support` to the shared database. Verified the migration
+  record, generated reading IDs, and runtime access to the reading and new
+  support tables. With user approval, provisioned the initial admin using the
+  migration role and verified its credentials through the runtime role. Vercel
+  routing and hosted login remain unverified.
 - **Vercel project (2026-12-02):** Created an empty `bookfall` project and
   confirmed it appears in the authenticated Vercel account. The user connected
   the GitHub repository with `main` as the production branch; no production
-  deployment or local CLI project link was found. Database access has not been
-  verified. The user set Node.js 22.x, matching the local validation environment.
+  deployment or local CLI project link was found. The user set Node.js 22.x,
+  matching the local validation environment. Required runtime variable names
+  were present in Production; database and signing-secret names were absent
+  from Preview. Values were not inspected.
 - **Timeline alignment (2026-12-02):** Same-column collisions now stack,
   keeping each reading's START and FINISHED labels aligned. Focused timeline
   tests cover collisions at each column count. Chromium verified a controlled

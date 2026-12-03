@@ -11,10 +11,10 @@ it has not been tested on Vercel.
 
 **Current readiness:** The local SQLite database was rebuilt and verified with
 20 sample readings (20 START and 19 FINISH events); its existing local admin
-account was retained. The database owner supplied schema and connection
-information, but Bookfall has not independently connected to the live database
-or verified its permissions, Vercel routing, or hosted login. Local PostgreSQL
-tests have passed; the production checks below remain necessary before launch.
+account was retained. The approved production support-table migration has
+been applied, and runtime access to those tables was checked. Vercel routing
+and hosted login remain unverified; the production checks below are still
+necessary before launch.
 
 ## 1. Recommended arrangement
 
@@ -44,15 +44,18 @@ nullability, and indexes match the local
 migration connection details were supplied, but have not been independently
 verified to reach the intended database and schema.
 
-The user reports that both credentials exposed in chat were rotated, and that
-the owner confirmed role permissions, generated reading IDs, and a restorable
-backup. These confirmations have not been independently verified. Obtain
-replacements through a secure secret-sharing channel; do not record passwords
-or connection strings in this guide.
+The user reports that both credentials exposed in chat were rotated and the
+owner confirmed a restorable backup. The runtime and direct connections were
+checked against matching database names and the `public` schema; reading ID
+generation and the permissions needed by the migration and runtime were
+checked. Do not record passwords or connection strings in this guide.
 
 The user also reports that the owner approved the support-table migration and
-public display of the timeline's book details. The migration and hosted
-verification have not yet been performed.
+public display of the timeline's book details. On 2026-12-02, the approved
+`001_bookfall_support` migration was applied and recorded. Runtime permissions
+on the new user and cache tables were verified. With explicit user approval,
+the migration role was used once to provision the initial admin; the credentials
+were verified through the runtime role. Hosted login has not been tested.
 
 Ask your friend to confirm:
 
@@ -121,13 +124,14 @@ validation on the release revision before deployment.
 The user selected `bookfall.vercel.app` as the production domain; its hosted
 behavior has not yet been verified.
 The user reports configuring the pooled runtime URL, frontend origin, signing
-secret, and pool limit in Vercel. Their values and environment scope have not
-been independently inspected.
+secret, and pool limit in Vercel. Their variable names were verified in
+Production, and the database URL, migration URL, and signing-secret names
+were absent from Preview. Their values were not inspected.
 
-As of 2026-12-02, the deployment guide, `api/index.ts`, and `vercel.json` are
-untracked in the local worktree. A Git-connected deployment cannot include
-untracked files: include the intended files in the authorized release commit
-and confirm that exact revision is on the production branch before deploying.
+The deployment guide, `api/index.ts`, and `vercel.json` were included in local
+commit `2daec98`; that commit has not been pushed. A Git-connected deployment
+cannot include uncommitted changes. Confirm the intended release revision is
+on the production branch before deploying.
 
 Vercel supports native Express deployment, but its documented entry-point
 locations do not include our nested `src/server/server.ts`. Its Express
@@ -402,7 +406,9 @@ database and secret compatibility before promoting one.
 - [ ] Configure one Bookfall project without database credentials in Preview.
 - [ ] Keep sample seeds local and rehearse bot updates and admin CRUD with synthetic records.
 - [x] Obtain owner approval for the support-table migration and public timeline fields.
-- [ ] Apply support-table migrations and verify the public API.
+- [x] Apply and verify the support-table migration.
+- [x] Provision the initial admin and verify its credentials through the runtime role.
+- [ ] Verify the hosted public API.
 - [ ] Test rollback expectations and agree the ongoing release procedure.
 
 ## Official references
